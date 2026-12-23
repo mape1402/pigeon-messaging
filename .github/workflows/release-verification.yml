@@ -1,0 +1,15 @@
+name: Verify release source without publication
+
+on:
+  push:
+    branches: ['releases/v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/library-verification.yml
+    with:
+      verify-release: true

@@ -1,0 +1,58 @@
+name: Verify Pigeon Messaging
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      verify-release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release branch and source
+        if: inputs.verify-release
+        run: |
+          version="$(python3 eng/release_verify.py "$GITHUB_REF")"
+          echo "PUBLIC_VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Restore with NuGet audit
+        run: bash eng/verify.sh restore
+      - name: Build solution
+        run: bash eng/verify.sh build
+      - name: Run analyzers
+        run: bash eng/verify.sh analyzers
+      - name: Report vulnerable dependencies
+        run: |
+          mkdir -p artifacts/security
+          dotnet list Pigeon.Messaging.sln package --vulnerable --include-transitive --format json --no-restore > artifacts/security/audit.json
+      - name: Run solution tests and collect coverage
+        run: bash eng/verify.sh test
+      - name: Retain verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/coverage/
+            artifacts/coverage-report/
+            artifacts/security/
+          if-no-files-found: warn
