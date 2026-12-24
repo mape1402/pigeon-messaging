@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pigeon Control Panel | HTML Sketch</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #087a57;
+      --primary-hover: #056446;
+      --primary-soft: #d9f2e7;
+      --sidebar: #eef5f1;
+      --sidebar-brand: #e4f0ea;
+      --canvas: #f6f8f7;
+      --surface: #fff;
+      --text: #15251f;
+      --muted: #52675e;
+      --border: #d6e2dc;
+      --subtle: #edf3f0;
+      --code-canvas: #111b2a;
+      --code-text: #e0ebff;
+      --danger: #a82a40;
+      font-family: "Inter", "Aptos", "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--canvas);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, dl, dd { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .skip-link {
+      position: fixed;
+      z-index: 2;
+      top: .65rem;
+      left: .65rem;
+      padding: .6rem 1rem;
+      background: var(--surface);
+      transform: translateY(-200%);
+    }
+    .skip-link:focus { transform: translateY(0); }
+    .shell { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--sidebar); border-right: 1px solid var(--border); }
+    .brand {
+      display: flex;
+      gap: .75rem;
+      align-items: center;
+      height: 58px;
+      padding-inline: 1.25rem;
+      background: var(--sidebar-brand);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 33px;
+      height: 33px;
+      flex: 0 0 33px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: white;
+      font-size: 1.23rem;
+      font-weight: 750;
+    }
+    .brand strong { display: block; font-size: 1.04rem; }
+    .brand small { display: block; color: var(--muted); }
+    .navigation { padding: 1.35rem .9rem; }
+    .navigation-title {
+      margin: 0 .55rem .55rem;
+      color: var(--muted);
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .navigation-link {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      min-height: 43px;
+      padding: .55rem .7rem;
+      border: 1px solid #c9e6d8;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-weight: 680;
+    }
+    .navigation-dot, .status-dot {
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .navigation-dot { box-shadow: 0 0 0 3px #c0e6d5; }
+    .section-links {
+      display: grid;
+      gap: .15rem;
+      margin: .55rem 0 0 1.05rem;
+      padding: .15rem 0 .15rem .7rem;
+      border-left: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .section-links a { padding: .42rem .5rem; border-radius: 6px; }
+    .section-links a:hover { background: var(--sidebar-brand); color: var(--text); }
+    .topbar {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: .55rem 2rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; color: var(--muted); }
+    .breadcrumb strong { color: var(--text); font-weight: 650; }
+    .topbar-note { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+    main { max-width: 1440px; margin: auto; padding: 1.7rem 2rem 2rem; }
+    .page-intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: .65rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+    h1 { font-size: clamp(1.8rem, 3vw, 2.45rem); font-weight: 730; letter-spacing: -.04em; line-height: 1.12; }
+    .page-intro p { margin-top: .45rem; color: var(--muted); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      width: fit-content;
+      padding: .25rem .58rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 680;
+      white-space: nowrap;
+    }
+    .badge.prototype { margin-top: .2rem; background: #fff4d8; border-color: #efdbad; color: #795313; }
+    .badge.success { background: var(--primary-soft); border-color: #c9e6d8; color: var(--primary-hover); }
+    .workspace { display: grid; grid-template-columns: minmax(275px, .78fr) minmax(0, 1.4fr); gap: 1rem; }
+    .composition { display: grid; gap: 1rem; min-width: 0; }
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 3px 10px #18392d06;
+      scroll-margin-block: 1rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: .75rem;
+      padding: 1rem 1.15rem .8rem;
+    }
+    h2 { font-size: 1.14rem; letter-spacing: -.01em; line-height: 1.3; }
+    h3 { font-size: .96rem; }
+    .panel-head p, .help { margin-top: .25rem; color: var(--muted); font-size: .86rem; }
+    .consumer-content { padding: 0 1.15rem 1rem; }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      min-height: 37px;
+      padding-inline: .75rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--muted);
+    }
+    .search:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .search-icon { width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 50%; position: relative; flex: 0 0 auto; }
+    .search-icon::after { content: ""; position: absolute; right: -4px; bottom: -2px; width: 5px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+    .search input { min-width: 0; width: 100%; border: 0; outline: 0; color: var(--text); }
+    .search input::placeholder { color: var(--muted); }
+    .consumer-list { display: grid; gap: .4rem; margin: .65rem 0 0; padding: 0; list-style: none; }
+    .consumer-option {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: .65rem;
+      align-items: center;
+      width: 100%;
+      padding: .53rem .63rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+    }
+    .consumer-option:hover { background: var(--subtle); }
+    .consumer-option[aria-pressed="true"] { border-color: #91c8b2; background: #eef9f3; }
+    .consumer-option strong, .consumer-option code { display: block; overflow-wrap: anywhere; }
+    .consumer-option code { margin-top: .1rem; color: var(--muted); font-size: .76rem; }
+    .consumer-icon {
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border-radius: 7px;
+      background: var(--subtle);
+      color: var(--primary-hover);
+      font: 650 .83rem Consolas, monospace;
+    }
+    .consumer-option[aria-pressed="true"] .consumer-icon { background: var(--primary-soft); }
+    .chevron { color: var(--muted); font-size: 1.15rem; line-height: 1; }
+    .details { border-top: 1px solid var(--border); padding: .85rem 1.15rem 1.05rem; }
+    .details dl { display: grid; row-gap: .45rem; margin-top: .65rem; }
+    .details dl div { display: grid; grid-template-columns: 91px minmax(0, 1fr); column-gap: .45rem; }
+    dt { color: var(--muted); font-size: .82rem; }
+    dd { font-size: .85rem; overflow-wrap: anywhere; }
+    .details code, .contract { padding: .12rem .32rem; border-radius: 4px; background: var(--subtle); color: var(--text); font-size: .79rem; }
+    fieldset { min-width: 0; margin: 0; padding: 0 1.15rem .85rem; border: 0; }
+    .mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .mode-option {
+      display: flex;
+      align-items: flex-start;
+      gap: .55rem;
+      padding: .57rem .65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mode-option:has(:checked) { border-color: #91c8b2; background: #eef9f3; }
+    .mode-option input { margin: .17rem 0 0; accent-color: var(--primary); }
+    .mode-option strong, .mode-option small { display: block; }
+    .mode-option small { margin-top: .1rem; color: var(--muted); line-height: 1.3; }
+    .editor-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .45rem; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 33px;
+      padding: .36rem .67rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: .83rem;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .button:hover { background: var(--subtle); }
+    .button.primary { border-color: var(--primary); background: var(--primary); color: white; }
+    .button.primary:hover { background: var(--primary-hover); }
+    .editor-body { padding: 0 1.15rem; }
+    .editor {
+      overflow: hidden;
+      background: var(--code-canvas);
+      color: var(--code-text);
+      border: 1px solid #23364c;
+      border-radius: 8px;
+    }
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      padding: .37rem .8rem;
+      border-bottom: 1px solid #293a50;
+      color: #b6c7dd;
+      font: .76rem Consolas, "Courier New", monospace;
+    }
+    .editor textarea {
+      display: block;
+      width: 100%;
+      min-height: 132px;
+      padding: .65rem .8rem;
+      resize: vertical;
+      border: 0;
+      border-radius: 0 0 8px 8px;
+      background: transparent;
+      color: var(--code-text);
+      font: .9rem/1.48 Consolas, "Courier New", monospace;
+      tab-size: 2;
+    }
+    .editor textarea:focus-visible { outline-offset: -2px; outline-color: #78dcb7; }
+    .editor:has([aria-invalid="true"]) { border-color: var(--danger); }
+    .editor-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .45rem .75rem;
+      margin-top: .68rem;
+      padding-bottom: .8rem;
+    }
+    .editor-footer .help { margin-top: 0; }
+    .help[data-tone="error"] { color: var(--danger); }
+    .help[data-tone="success"] { color: var(--primary-hover); }
+    .results { grid-column: 1 / -1; }
+    .results-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border-top: 1px solid var(--border); }
+    .result-detail, .history-section { min-width: 0; padding: .85rem 1.15rem 1rem; }
+    .history-section { border-left: 1px solid var(--border); }
+    .result-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
+    .empty {
+      margin-top: .55rem;
+      padding: .65rem .75rem;
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+      background: var(--canvas);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .result-detail dl { margin-top: .45rem; }
+    .result-detail dl div { display: grid; grid-template-columns: 72px minmax(0, 1fr); margin-top: .25rem; }
+    .result-detail .help { margin-top: .55rem; }
+    .history-list { display: grid; gap: .35rem; margin: .55rem 0 0; padding: 0; list-style: none; }
+    .history-row {
+      display: grid;
+      grid-template-columns: 5.7rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .55rem;
+      width: 100%;
+      min-height: 36px;
+      padding: .35rem .55rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      font-size: .83rem;
+    }
+    .history-row:hover { background: var(--subtle); }
+    .history-row[aria-pressed="true"] { background: #eef9f3; border-color: #91c8b2; }
+    .history-row time, .history-mode { color: var(--muted); white-space: nowrap; }
+    .history-row strong { overflow-wrap: anywhere; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    @media (max-width: 1110px) {
+      .shell { grid-template-columns: 192px minmax(0, 1fr); }
+      .topbar, main { padding-inline: 1.1rem; }
+    }
+    @media (max-width: 960px) {
+      .shell { display: block; }
+      .sidebar { border-right: 0; }
+      .brand { height: 47px; }
+      .navigation { display: none; }
+    }
+    @media (max-width: 660px) {
+      .workspace, .results-grid { grid-template-columns: minmax(0, 1fr); }
+      .history-section { border-left: 0; border-top: 1px solid var(--border); }
+      .topbar { min-height: 45px; }
+      main { padding-top: 1.3rem; }
+      .page-intro { flex-wrap: wrap; }
+      .topbar-note { display: none; }
+    }
+    @media (max-width: 370px) {
+      .panel-head, .editor-footer { flex-wrap: wrap; }
+      .mode-options { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#pigeon">Skip to control panel</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <div><strong>Pigeon</strong><small>Control panel</small></div>
+      </div>
+      <nav class="navigation" aria-label="Control plane navigation">
+        <p class="navigation-title">Control plane</p>
+        <a class="navigation-link" href="#pigeon" aria-current="page"><span class="navigation-dot" aria-hidden="true"></span>Pigeon</a>
+        <div class="section-links">
+          <a href="#consumers">Consumers</a>
+          <a href="#execution-mode">Execution mode</a>
+          <a href="#payload-panel">Payload editor</a>
+          <a href="#results">Result &amp; history</a>
+        </div>
+      </nav>
+    </aside>
+
+    <div>
+      <header class="topbar">
+        <div class="breadcrumb"><span>Control plane</span><span aria-hidden="true">/</span><strong>Pigeon</strong></div>
+        <span class="topbar-note">Zoorce Web UI sketch</span>
+      </header>
+
+      <main id="pigeon">
+        <div class="page-intro">
+          <div>
+            <h1>Pigeon control panel</h1>
+            <p>Select a consumer, edit a JSON payload, and preview the result.</p>
+          </div>
+          <span class="badge prototype"><span class="status-dot" aria-hidden="true"></span>Simulated prototype</span>
+        </div>
+
+        <div class="workspace">
+          <section class="panel" id="consumers" aria-labelledby="consumers-title">
+            <header class="panel-head">
+              <div><h2 id="consumers-title">Consumers</h2><p>Browse the mock consumer catalog.</p></div>
+              <span id="consumer-count" class="badge" role="status"></span>
+            </header>
+            <div class="consumer-content">
+              <label class="search">
+                <span class="search-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Search consumers</span>
+                <input id="consumer-search" type="search" autocomplete="off" placeholder="Search consumers">
+              </label>
+              <ul id="consumer-list" class="consumer-list" aria-label="Available consumers"></ul>
+              <p id="no-consumers" class="empty" hidden>No consumers match your search.</p>
+              <template id="consumer-template">
+                <li>
+                  <button class="consumer-option" type="button" aria-pressed="false">
+                    <span class="consumer-icon" aria-hidden="true">{ }</span>
+                    <span><strong></strong><code></code></span>
+                    <span class="chevron" aria-hidden="true">›</span>
+                  </button>
+                </li>
+              </template>
+            </div>
+            <div class="details">
+              <h3>Consumer details</h3>
+              <dl>
+                <div><dt>Consumer</dt><dd id="consumer-name"></dd></div>
+                <div><dt>Message type</dt><dd><code id="consumer-contract"></code></dd></div>
+                <div><dt>Destination</dt><dd><code id="consumer-destination"></code></dd></div>
+              </dl>
+              <p id="consumer-description" class="help"></p>
+            </div>
+          </section>
+
+          <div class="composition">
+            <section class="panel" id="execution-mode" aria-labelledby="mode-title">
+              <header class="panel-head">
+                <div><h2 id="mode-title">Execution mode</h2><p>Choose the route to preview. Both modes are simulated.</p></div>
+              </header>
+              <fieldset>
+                <legend class="visually-hidden">Execution mode</legend>
+                <div class="mode-options">
+                  <label class="mode-option">
+                    <input type="radio" name="mode" value="Simulator" checked>
+                    <span><strong>Simulator</strong><small>In-process consumer path</small></span>
+                  </label>
+                  <label class="mode-option">
+                    <input type="radio" name="mode" value="Broker">
+                    <span><strong>Broker</strong><small>Message broker path</small></span>
+                  </label>
+                </div>
+              </fieldset>
+            </section>
+
+            <section class="panel" id="payload-panel" aria-labelledby="payload-title">
+              <header class="panel-head">
+                <div><h2 id="payload-title">Payload editor</h2><p>Sample for <code class="contract" id="payload-contract"></code></p></div>
+                <div class="editor-actions">
+                  <button type="button" class="button" id="load-sample">Load sample</button>
+                  <button type="button" class="button" id="validate">Validate JSON</button>
+                </div>
+              </header>
+              <div class="editor-body">
+                <div class="editor">
+                  <div class="editor-bar"><label for="payload">JSON payload</label><span>application/json</span></div>
+                  <textarea id="payload" aria-describedby="payload-feedback" rows="6" spellcheck="false"></textarea>
+                </div>
+                <div class="editor-footer">
+                  <p id="payload-feedback" class="help" role="status">Choose a sample or edit the JSON directly.</p>
+                  <button type="button" class="button primary" id="run">Run preview</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel results" id="results" aria-labelledby="results-title">
+            <header class="panel-head">
+              <div><h2 id="results-title">Result &amp; history</h2><p>Preview runs are kept until you reload or close this page.</p></div>
+              <span class="badge" id="run-count" role="status">0 runs</span>
+            </header>
+            <div class="results-grid">
+              <section class="result-detail" aria-labelledby="result-detail-title" aria-live="polite">
+                <div class="result-heading">
+                  <h3 id="result-detail-title">Run result</h3>
+                  <span id="result-badge" class="badge success" hidden><span class="status-dot" aria-hidden="true"></span>Preview complete</span>
+                </div>
+                <p id="result-empty" class="empty">Run a preview to see the result here.</p>
+                <div id="result-content" hidden>
+                  <dl>
+                    <div><dt>Consumer</dt><dd id="result-consumer"></dd></div>
+                    <div><dt>Mode</dt><dd id="result-mode"></dd></div>
+                  </dl>
+                  <p id="result-description" class="help"></p>
+                </div>
+              </section>
+              <section class="history-section" aria-labelledby="history-title">
+                <h3 id="history-title">Session history</h3>
+                <p id="history-empty" class="empty">No runs in this session.</p>
+                <ul id="history-list" class="history-list"></ul>
+                <template id="history-template">
+                  <li>
+                    <button type="button" class="history-row" aria-pressed="false">
+                      <time></time><strong></strong><span class="history-mode"></span>
+                    </button>
+                  </li>
+                </template>
+              </section>
+            </div>
+          </section>
+        </div>
+        <noscript><p class="empty">Enable JavaScript to try the interactive sketch.</p></noscript>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // Drives the offline Pigeon sketch with mock consumers and in-memory preview runs.
+    (() => {
+      const consumers = [
+        {
+          name: 'Order received',
+          handler: 'OrderReceivedConsumer',
+          contract: 'OrderReceived',
+          destination: 'orders.received',
+          description: 'Previews the event raised when an order enters fulfillment.',
+          sample: { orderId: 'ORD-1042', customerId: 'CUS-018', total: 129.5, currency: 'USD' }
+        },
+        {
+          name: 'Payment authorized',
+          handler: 'PaymentAuthorizedConsumer',
+          contract: 'PaymentAuthorized',
+          destination: 'payments.authorized',
+          description: 'Previews a payment authorization event for an existing order.',
+          sample: { paymentId: 'PAY-071', orderId: 'ORD-1042', amount: 129.5, currency: 'USD' }
+        },
+        {
+          name: 'Shipment dispatched',
+          handler: 'ShipmentDispatchedConsumer',
+          contract: 'ShipmentDispatched',
+          destination: 'shipments.dispatched',
+          description: 'Previews the event raised when a shipment leaves the warehouse.',
+          sample: { shipmentId: 'SHP-031', orderId: 'ORD-1042', carrier: 'Demo Carrier' }
+        }
+      ];
+
+      const byId = (id) => document.getElementById(id);
+      const editor = byId('payload');
+      const search = byId('consumer-search');
+      const consumerList = byId('consumer-list');
+      const historyList = byId('history-list');
+      const consumerTemplate = byId('consumer-template');
+      const historyTemplate = byId('history-template');
+      const timeFormat = new Intl.DateTimeFormat('en', { timeStyle: 'medium' });
+      const drafts = new Map();
+      const runs = [];
+      let selectedConsumer = consumers[0];
+
+      function setFeedback(message, tone = '') {
+        const feedback = byId('payload-feedback');
+        feedback.textContent = message;
+        feedback.dataset.tone = tone;
+        editor.setAttribute('aria-invalid', String(tone === 'error'));
+      }
+
+      function loadSample() {
+        editor.value = JSON.stringify(selectedConsumer.sample, null, 2);
+        drafts.set(selectedConsumer, editor.value);
+      }
+
+      function selectConsumer(consumer, button) {
+        selectedConsumer = consumer;
+        for (const option of consumerList.querySelectorAll('button')) {
+          option.setAttribute('aria-pressed', String(option === button));
+        }
+        byId('consumer-name').textContent = consumer.handler;
+        byId('consumer-contract').textContent = consumer.contract;
+        byId('consumer-destination').textContent = consumer.destination;
+        byId('consumer-description').textContent = consumer.description;
+        byId('payload-contract').textContent = consumer.contract;
+        if (drafts.has(consumer)) {
+          editor.value = drafts.get(consumer);
+          setFeedback('Showing the draft for this consumer.');
+          return;
+        }
+        loadSample();
+        setFeedback('Choose a sample or edit the JSON directly.');
+      }
+
+      function filterConsumers() {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        for (const item of consumerList.children) {
+          item.hidden = !item.dataset.search.includes(query);
+          if (!item.hidden) visible += 1;
+        }
+        byId('consumer-count').textContent = query ? visible + ' of ' + consumers.length : consumers.length + ' available';
+        byId('no-consumers').hidden = visible > 0;
+      }
+
+      function validatePayload() {
+        try {
+          JSON.parse(editor.value);
+          setFeedback('Valid JSON. Syntax checked locally.', 'success');
+          return true;
+        } catch {
+          setFeedback('Invalid JSON. Check the syntax before running a preview.', 'error');
+          return false;
+        }
+      }
+
+      function showRun(run, button) {
+        for (const option of historyList.querySelectorAll('button')) {
+          option.setAttribute('aria-pressed', String(option === button));
+        }
+        byId('result-consumer').textContent = run.consumer.name;
+        byId('result-mode').textContent = run.mode;
+        byId('result-description').textContent = run.mode === 'Simulator'
+          ? 'The in-process consumer path was previewed with the local demo.'
+          : 'The broker route was previewed for ' + run.consumer.destination + '. No message was sent.';
+        byId('result-empty').hidden = true;
+        byId('result-badge').hidden = false;
+        byId('result-content').hidden = false;
+      }
+
+      function runPreview() {
+        if (!validatePayload()) {
+          editor.focus();
+          return;
+        }
+        const run = {
+          consumer: selectedConsumer,
+          mode: document.querySelector('input[name="mode"]:checked').value,
+          at: new Date()
+        };
+        runs.push(run);
+
+        const entry = historyTemplate.content.cloneNode(true);
+        const button = entry.querySelector('button');
+        const time = entry.querySelector('time');
+        time.dateTime = run.at.toISOString();
+        time.textContent = timeFormat.format(run.at);
+        entry.querySelector('strong').textContent = run.consumer.name;
+        entry.querySelector('.history-mode').textContent = run.mode;
+        button.addEventListener('click', () => showRun(run, button));
+        historyList.prepend(entry);
+        byId('history-empty').hidden = true;
+        byId('run-count').textContent = runs.length + (runs.length === 1 ? ' run' : ' runs');
+        showRun(run, button);
+      }
+
+      for (const consumer of consumers) {
+        const entry = consumerTemplate.content.cloneNode(true);
+        const button = entry.querySelector('button');
+        entry.querySelector('li').dataset.search = [consumer.name, consumer.handler, consumer.contract, consumer.destination]
+          .join(' ').toLowerCase();
+        entry.querySelector('strong').textContent = consumer.name;
+        entry.querySelector('code').textContent = consumer.handler;
+        button.addEventListener('click', () => selectConsumer(consumer, button));
+        consumerList.append(entry);
+      }
+
+      selectConsumer(selectedConsumer, consumerList.querySelector('button'));
+      filterConsumers();
+      search.addEventListener('input', filterConsumers);
+      editor.addEventListener('input', () => {
+        drafts.set(selectedConsumer, editor.value);
+        setFeedback('Payload edited. Validate JSON or run a preview.');
+      });
+      byId('load-sample').addEventListener('click', () => {
+        loadSample();
+        setFeedback('Sample loaded for ' + selectedConsumer.contract + '.');
+      });
+      byId('validate').addEventListener('click', validatePayload);
+      byId('run').addEventListener('click', runPreview);
+    })();
+  </script>
+</body>
+</html>
