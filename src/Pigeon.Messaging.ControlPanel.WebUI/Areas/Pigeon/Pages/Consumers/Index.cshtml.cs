@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Pigeon.Messaging.Consuming.Discovery;
+using Pigeon.Messaging.Consuming.Dispatching;
 using Pigeon.Messaging.Contracts;
 
 namespace Pigeon.Messaging.ControlPanel.WebUI.Areas.Pigeon.Pages.Consumers;
@@ -14,15 +15,18 @@ public sealed class IndexModel : PageModel
     private readonly IConsumerCatalog _catalog;
     private readonly IConsumerPayloadPreview _payloadPreview;
     private readonly IConsumerBrokerPublisher _brokerPublisher;
+    private readonly IManualConsumerInvoker _manualInvoker;
 
     /// <summary>
     /// Initializes the consumer list page with the host's discovered consumers.
     /// </summary>
-    public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview, IConsumerBrokerPublisher brokerPublisher)
+    public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview,
+        IConsumerBrokerPublisher brokerPublisher, IManualConsumerInvoker manualInvoker)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _payloadPreview = payloadPreview ?? throw new ArgumentNullException(nameof(payloadPreview));
         _brokerPublisher = brokerPublisher ?? throw new ArgumentNullException(nameof(brokerPublisher));
+        _manualInvoker = manualInvoker ?? throw new ArgumentNullException(nameof(manualInvoker));
     }
 
     /// <summary>
@@ -57,6 +61,16 @@ public sealed class IndexModel : PageModel
     public string PublishError { get; private set; }
 
     /// <summary>
+    /// Gets the result of the most recent direct consumer simulation.
+    /// </summary>
+    public string SimulationStatus { get; private set; }
+
+    /// <summary>
+    /// Gets an error to display when a direct consumer simulation cannot complete.
+    /// </summary>
+    public string SimulationError { get; private set; }
+
+    /// <summary>
     /// Loads registered consumers and selects the requested handler when present.
     /// </summary>
     public void OnGet(string topic = null, string version = null, string subscription = null, string consumerType = null, string method = null)
@@ -88,12 +102,7 @@ public sealed class IndexModel : PageModel
         string topic, string version, string subscription, string consumerType, string method)
     {
         OnGet(topic, version, subscription, consumerType, method);
-        if (SelectedConsumer is null ||
-            !string.Equals(SelectedConsumer.Topic, topic, StringComparison.Ordinal) ||
-            !string.Equals(SelectedConsumer.Version, version, StringComparison.Ordinal) ||
-            !string.Equals(SelectedConsumer.Subscription, subscription, StringComparison.Ordinal) ||
-            !string.Equals(SelectedConsumer.ConsumerType, consumerType, StringComparison.Ordinal) ||
-            !string.Equals(SelectedConsumer.Method, method, StringComparison.Ordinal))
+        if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
         {
             PublishError = "Select a registered consumer before publishing.";
             return Page();
@@ -115,4 +124,45 @@ public sealed class IndexModel : PageModel
 
         return Page();
     }
+
+    /// <summary>
+    /// Invokes the selected handler in the current host without using its broker adapter.
+    /// </summary>
+    public async Task<IActionResult> OnPostSimulateAsync(
+        string topic, string version, string subscription, string consumerType, string method)
+    {
+        OnGet(topic, version, subscription, consumerType, method);
+        if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
+        {
+            SimulationError = "Select a registered consumer before simulating.";
+            return Page();
+        }
+
+        try
+        {
+            await _manualInvoker.InvokeAsync(SelectedConsumer.Topic,
+                SemanticVersion.Parse(SelectedConsumer.Version), SelectedConsumer.Subscription,
+                PayloadJson, HttpContext.RequestAborted);
+            SimulationStatus = "The registered consumer handled the test payload without a broker send.";
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or FormatException)
+        {
+            SimulationError = "The payload or selected consumer contract is invalid.";
+        }
+        catch (Exception) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            SimulationError = "The consumer simulation failed. Check the host logs.";
+        }
+
+        return Page();
+    }
+
+    private bool MatchesSelectedConsumer(string topic, string version, string subscription,
+        string consumerType, string method)
+        => SelectedConsumer is not null &&
+            string.Equals(SelectedConsumer.Topic, topic, StringComparison.Ordinal) &&
+            string.Equals(SelectedConsumer.Version, version, StringComparison.Ordinal) &&
+            string.Equals(SelectedConsumer.Subscription, subscription, StringComparison.Ordinal) &&
+            string.Equals(SelectedConsumer.ConsumerType, consumerType, StringComparison.Ordinal) &&
+            string.Equals(SelectedConsumer.Method, method, StringComparison.Ordinal);
 }
