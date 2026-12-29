@@ -3,6 +3,7 @@ namespace Pigeon.Testing
     using Microsoft.Extensions.DependencyInjection;
     using Pigeon.Messaging.Consuming.Configuration;
     using Pigeon.Messaging.Consuming.Dispatching;
+    using Pigeon.Messaging.Consuming.Discovery;
     using Pigeon.Messaging.Contracts;
     using System.Reflection;
 
@@ -13,11 +14,13 @@ namespace Pigeon.Testing
 
         private readonly IServiceCollection _services;
         private readonly IConsumingConfigurator _consumingConfigurator;
+        private readonly ConsumerCatalog _catalog;
 
-        public PigeonTestingConsumerScanner(IServiceCollection services, IConsumingConfigurator consumingConfigurator)
+        public PigeonTestingConsumerScanner(IServiceCollection services, IConsumingConfigurator consumingConfigurator, ConsumerCatalog catalog = null)
         {
             _services = services ?? throw new ArgumentNullException(nameof(services));
             _consumingConfigurator = consumingConfigurator ?? throw new ArgumentNullException(nameof(consumingConfigurator));
+            _catalog = catalog;
         }
 
         public void Scan(params Assembly[] assemblies)
@@ -97,6 +100,14 @@ namespace Pigeon.Testing
                             throw exception.InnerException;
                         }
                     });
+
+                _catalog?.Add(new ConsumerDescriptor(
+                    attribute.Topic,
+                    version.ToString(),
+                    subscription,
+                    consumerType.FullName ?? consumerType.Name,
+                    method.Name,
+                    typeof(TMessage).FullName ?? typeof(TMessage).Name));
             }
         }
 
