@@ -35,6 +35,7 @@ public sealed class ConsumerPanelTests
         page.OnGet();
 
         Assert.Empty(page.Consumers);
+        Assert.Null(page.SelectedConsumer);
     }
 
     [Fact]
@@ -54,6 +55,25 @@ public sealed class ConsumerPanelTests
 
         Assert.Equal(new[] { "alpha/1.0.0", "alpha/2.0.0", "alpha/10.0.0", "zeta/1.0.0" },
             page.Consumers.Select(consumer => $"{consumer.Topic}/{consumer.Version}"));
+        Assert.Equal("alpha/1.0.0", $"{page.SelectedConsumer.Topic}/{page.SelectedConsumer.Version}");
+    }
+
+    [Fact]
+    public void PageModel_SelectsMatchingHandlerAndFallsBackForUnknownSelection()
+    {
+        var catalog = Substitute.For<IConsumerCatalog>();
+        catalog.GetConsumers().Returns(new[]
+        {
+            new ConsumerDescriptor("alpha", "1.0.0", "Default", "First", "Handle", "Message"),
+            new ConsumerDescriptor("beta", "2.0.0", "billing", "Second", "Handle", "Message")
+        });
+        var page = new IndexModel(catalog);
+
+        page.OnGet("beta", "2.0.0", "billing", "Second", "Handle");
+        Assert.Equal("Second", page.SelectedConsumer.ConsumerType);
+
+        page.OnGet("unknown", "1.0.0", "Default", "First", "Handle");
+        Assert.Equal("First", page.SelectedConsumer.ConsumerType);
     }
 }
 #endif

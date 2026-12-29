@@ -1,0 +1,45 @@
+.pigeon-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+    min-height: calc(100vh - 10rem);
+}
+
+.pigeon-panel-catalog,
+.pigeon-panel-inspector {
+    min-width: 0;
+}
+
+.pigeon-panel-empty {
+    padding: 1.5rem;
+}
+
+.pigeon-panel-details {
+    display: grid;
+    gap: 1rem;
+    margin: 1.25rem 0 0;
+}
+
+.pigeon-panel-details div {
+    border-top: 1px solid var(--z-border);
+    padding-top: .75rem;
+}
+
+.pigeon-panel-details dt {
+    color: var(--z-text-muted);
+    font-size: .75rem;
+    text-transform: uppercase;
+}
+
+.pigeon-panel-details dd {
+    margin: .35rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .pigeon-panel {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+}
