@@ -4,6 +4,7 @@
     using Microsoft.Extensions.DependencyInjection;
     using Pigeon.Messaging.Consuming.Configuration;
     using Pigeon.Messaging.Consuming.Dispatching;
+    using Pigeon.Messaging.Consuming.Discovery;
     using Pigeon.Messaging.Consuming.Management;
     using Pigeon.Messaging.Producing;
     using Pigeon.Messaging.Producing.Management;
@@ -21,6 +22,7 @@
 
             Assert.NotNull(builder);
             Assert.Contains(services, d => d.ServiceType == typeof(IConsumingConfigurator));
+            Assert.Contains(services, d => d.ServiceType == typeof(IConsumerCatalog));
             Assert.Contains(services, d => d.ServiceType == typeof(IConsumingDispatcher));
             Assert.Contains(services, d => d.ServiceType == typeof(IConsumingManager));
             Assert.Contains(services, d => d.ServiceType == typeof(IConsumerExecutionDiagnostics));
