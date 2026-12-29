@@ -69,6 +69,28 @@
             {
                 <p class="z-card-caption" role="status">@error</p>
             }
+            <section class="pigeon-panel-publish" aria-label="Broker mode test send">
+                <h3 class="z-card-title">Broker mode</h3>
+                <p class="z-card-caption">Publish a test message to the selected topic through this host's configured Pigeon producer.</p>
+                <form method="post" asp-page-handler="Publish">
+                    <input type="hidden" name="topic" value="@selected.Topic" />
+                    <input type="hidden" name="version" value="@selected.Version" />
+                    <input type="hidden" name="subscription" value="@selected.Subscription" />
+                    <input type="hidden" name="consumerType" value="@selected.ConsumerType" />
+                    <input type="hidden" name="method" value="@selected.Method" />
+                    <label asp-for="PayloadJson">JSON payload</label>
+                    <textarea asp-for="PayloadJson" class="pigeon-panel-editor" rows="10" spellcheck="false"></textarea>
+                    <button type="submit" class="z-button z-button-primary">Publish test message</button>
+                </form>
+                @if (Model.PublishStatus is { } status)
+                {
+                    <p class="z-card-caption" role="status">@status</p>
+                }
+                @if (Model.PublishError is { } publishError)
+                {
+                    <p class="z-card-caption" role="alert">@publishError</p>
+                }
+            </section>
         </aside>
     }
 </div>
