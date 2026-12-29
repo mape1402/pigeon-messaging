@@ -263,12 +263,25 @@ namespace Pigeon.Messaging.Producing
         /// <param name="route">The publishing route.</param>
         /// <param name="version">The semantic version for the message contract.</param>
         /// <param name="cancellationToken">A token to observe for cancellation.</param>
+        /// <returns>A value task that completes when the message has been published or persisted to outbox.</returns>
+        protected virtual ValueTask PublishCore<T>(T message, PublishingRoute route, SemanticVersion version,
+            CancellationToken cancellationToken = default) where T : class
+            => PublishCore(message, route, version, cancellationToken, null, null);
+
+        /// <summary>
+        /// Executes the wrapped publish pipeline with optional message fields.
+        /// </summary>
+        /// <typeparam name="T">The message payload type.</typeparam>
+        /// <param name="message">The message to publish.</param>
+        /// <param name="route">The publishing route.</param>
+        /// <param name="version">The semantic version for the message contract.</param>
+        /// <param name="cancellationToken">A token to observe for cancellation.</param>
         /// <param name="headers">Optional Pigeon message headers.</param>
         /// <param name="metadata">Optional Pigeon message metadata.</param>
         /// <returns>A value task that completes when the message has been published or persisted to outbox.</returns>
         protected virtual async ValueTask PublishCore<T>(T message, PublishingRoute route, SemanticVersion version,
-            CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string> headers = null,
-            IReadOnlyDictionary<string, string> metadata = null) where T : class
+            CancellationToken cancellationToken, IReadOnlyDictionary<string, string> headers,
+            IReadOnlyDictionary<string, string> metadata) where T : class
         {
             var publishContext = new PublishContext
             {

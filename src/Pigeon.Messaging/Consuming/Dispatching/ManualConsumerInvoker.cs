@@ -29,7 +29,7 @@ internal sealed class ManualConsumerInvoker : IManualConsumerInvoker
             throw new ArgumentException("A JSON payload is required.", nameof(payloadJson));
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var scope = _scopeFactory.CreateScope();
+        await using var scope = _scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
         var configuration = services.GetRequiredService<IConsumingConfigurator>()
             .GetConfiguration(topic, version, subscription);

@@ -47,6 +47,37 @@ namespace Pigeon.Messaging.Tests.Producing
         }
 
         [Fact]
+        public async Task PublishAsync_PreservesLegacyPublishCoreOverride()
+        {
+            var manager = Substitute.For<IProducingManager>();
+            var producer = new LegacyProducer(manager);
+
+            await producer.PublishAsync("message", "orders");
+
+            Assert.True(producer.LegacyOverrideCalled);
+            await manager.Received(1).PushAsync(
+                Arg.Any<WrappedPayload<string>>(), Arg.Any<PublishingRoute>(), CancellationToken.None);
+        }
+
+        private sealed class LegacyProducer : Producer
+        {
+            public bool LegacyOverrideCalled { get; private set; }
+
+            public LegacyProducer(IProducingManager manager)
+                : base(Array.Empty<IPublishInterceptor>(), manager,
+                    Options.Create(new GlobalSettings { Domain = "test-domain" }))
+            {
+            }
+
+            protected override ValueTask PublishCore<T>(T message, PublishingRoute route,
+                SemanticVersion version, CancellationToken cancellationToken = default)
+            {
+                LegacyOverrideCalled = true;
+                return base.PublishCore(message, route, version, cancellationToken);
+            }
+        }
+
+        [Fact]
         public async Task PublishAsync_WithMessageFields_CarriesHeadersAndMetadataInWrapper()
         {
             var manager = Substitute.For<IProducingManager>();
