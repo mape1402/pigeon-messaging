@@ -9,5 +9,6 @@ namespace Pigeon.Messaging.Consuming.Discovery
         string Subscription,
         string ConsumerType,
         string Method,
-        string MessageType);
+        string MessageType,
+        Type PayloadType = null);
 }

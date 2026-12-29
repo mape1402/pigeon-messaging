@@ -54,6 +54,21 @@
                 <div><dt>Handler</dt><dd><code>@selected.Method</code></dd></div>
                 <div><dt>Message type</dt><dd><code>@selected.MessageType</code></dd></div>
             </dl>
+            @if (Model.SelectedPreview is { Error: null } preview)
+            {
+                <section class="pigeon-panel-payload" aria-label="Payload preview">
+                    <h3 class="z-card-title">Sample payload</h3>
+                    <pre><code>@preview.SampleJson</code></pre>
+                    <details>
+                        <summary>JSON schema</summary>
+                        <pre><code>@preview.SchemaJson</code></pre>
+                    </details>
+                </section>
+            }
+            else if (Model.SelectedPreview?.Error is { } error)
+            {
+                <p class="z-card-caption" role="status">@error</p>
+            }
         </aside>
     }
 </div>

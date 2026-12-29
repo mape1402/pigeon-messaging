@@ -10,13 +10,15 @@ namespace Pigeon.Messaging.ControlPanel.WebUI.Areas.Pigeon.Pages.Consumers;
 public sealed class IndexModel : PageModel
 {
     private readonly IConsumerCatalog _catalog;
+    private readonly IConsumerPayloadPreview _payloadPreview;
 
     /// <summary>
     /// Initializes the consumer list page with the host's discovered consumers.
     /// </summary>
-    public IndexModel(IConsumerCatalog catalog)
+    public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _payloadPreview = payloadPreview ?? throw new ArgumentNullException(nameof(payloadPreview));
     }
 
     /// <summary>
@@ -28,6 +30,11 @@ public sealed class IndexModel : PageModel
     /// Gets the consumer selected for inspection, or null when the host has none.
     /// </summary>
     public ConsumerDescriptor SelectedConsumer { get; private set; }
+
+    /// <summary>
+    /// Gets the selected consumer's payload schema and sample, when available.
+    /// </summary>
+    public PayloadPreview SelectedPreview { get; private set; }
 
     /// <summary>
     /// Loads registered consumers and selects the requested handler when present.
@@ -47,5 +54,9 @@ public sealed class IndexModel : PageModel
             string.Equals(consumer.ConsumerType, consumerType, StringComparison.Ordinal) &&
             string.Equals(consumer.Method, method, StringComparison.Ordinal))
             ?? Consumers.FirstOrDefault();
+
+        SelectedPreview = SelectedConsumer?.PayloadType is { } payloadType
+            ? _payloadPreview.Create(payloadType)
+            : null;
     }
 }

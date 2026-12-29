@@ -37,6 +37,21 @@
     overflow-wrap: anywhere;
 }
 
+.pigeon-panel-payload {
+    margin-top: 1.5rem;
+}
+
+.pigeon-panel-payload pre {
+    max-height: 20rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pigeon-panel-payload details {
+    margin-top: 1rem;
+}
+
 @media (max-width: 900px) {
     .pigeon-panel {
         grid-template-columns: minmax(0, 1fr);

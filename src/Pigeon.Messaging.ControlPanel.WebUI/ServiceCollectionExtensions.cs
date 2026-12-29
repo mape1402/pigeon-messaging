@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<INavigationProvider, PigeonNavigationProvider>();
+        services.TryAddSingleton<IConsumerPayloadPreview, ConsumerPayloadPreview>();
         services.AddRazorPages()
             .AddApplicationPart(typeof(ServiceCollectionExtensions).Assembly)
             .AddZoorceWebUI();
