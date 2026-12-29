@@ -23,6 +23,13 @@
         ValueTask PublishAsync<T>(T message, string topic, SemanticVersion version, CancellationToken cancellationToken = default) where T : class;
 
         /// <summary>
+        /// Publishes a message with Pigeon message headers and metadata.
+        /// </summary>
+        ValueTask PublishAsync<T>(T message, string topic, SemanticVersion version,
+            IReadOnlyDictionary<string, string> headers, IReadOnlyDictionary<string, string> metadata,
+            CancellationToken cancellationToken = default) where T : class;
+
+        /// <summary>
         /// Publishes a message asynchronously to an exchange using a routing key with an explicit semantic version.
         /// </summary>
         /// <typeparam name="T">The type of the message payload.</typeparam>

@@ -47,6 +47,24 @@ namespace Pigeon.Messaging.Tests.Producing
         }
 
         [Fact]
+        public async Task PublishAsync_WithMessageFields_CarriesHeadersAndMetadataInWrapper()
+        {
+            var manager = Substitute.For<IProducingManager>();
+            var producer = new Producer(Array.Empty<IPublishInterceptor>(), manager,
+                Options.Create(new GlobalSettings { Domain = "test-domain" }));
+
+            await producer.PublishAsync(new TestMessage { Text = "hello" }, "orders", new SemanticVersion(1, 0, 0),
+                new Dictionary<string, string> { ["x-request-id"] = "123" },
+                new Dictionary<string, string> { ["source"] = "panel" });
+
+            await manager.Received(1).PushAsync(
+                Arg.Is<WrappedPayload<TestMessage>>(payload =>
+                    payload.Headers["x-request-id"] == "123" &&
+                    payload.Metadata["source"].ToString() == "panel"),
+                Arg.Any<PublishingRoute>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
         public async Task PublishAsync_Should_Call_Manager_With_Exchange_Route()
         {
             var interceptor = Substitute.For<IPublishInterceptor>();

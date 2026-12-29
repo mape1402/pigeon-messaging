@@ -17,7 +17,9 @@ internal sealed class ManualConsumerInvoker : IManualConsumerInvoker
     }
 
     public async Task<ManualConsumerResult> InvokeAsync(string topic, SemanticVersion version, string subscription, string payloadJson,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyDictionary<string, string> headers = null,
+        IReadOnlyDictionary<string, string> metadata = null)
     {
         if (string.IsNullOrWhiteSpace(topic))
             throw new ArgumentException("A topic is required.", nameof(topic));
@@ -39,9 +41,13 @@ internal sealed class ManualConsumerInvoker : IManualConsumerInvoker
             CancellationToken = cancellationToken,
             CreatedOnUtc = DateTimeOffset.UtcNow,
             ExecutionSource = ConsumeExecutionSource.Manual,
+            Headers = headers ?? new Dictionary<string, string>(),
             Message = message,
             MessageType = configuration.MessageType,
             MessageVersion = configuration.Version,
+            RawMetadata = metadata?.ToDictionary(item => item.Key,
+                item => System.Text.Json.JsonSerializer.Serialize(item.Value), StringComparer.OrdinalIgnoreCase)
+                ?? new Dictionary<string, string>(),
             Services = services,
             Subscription = configuration.Subscription,
             Topic = topic

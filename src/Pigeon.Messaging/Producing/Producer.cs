@@ -176,6 +176,21 @@ namespace Pigeon.Messaging.Producing
         }
 
         /// <summary>
+        /// Publishes a wrapped message with Pigeon message headers and metadata.
+        /// </summary>
+        public virtual async ValueTask PublishAsync<T>(T message, string topic, SemanticVersion version,
+            IReadOnlyDictionary<string, string> headers, IReadOnlyDictionary<string, string> metadata,
+            CancellationToken cancellationToken = default) where T : class
+        {
+            if (message is null)
+                throw new ArgumentNullException(nameof(message));
+            if (string.IsNullOrWhiteSpace(topic))
+                throw new ArgumentException("Topic cannot be null or empty.", nameof(topic));
+
+            await PublishCore(message, PublishingRoute.ForTopic(topic), version, cancellationToken, headers, metadata);
+        }
+
+        /// <summary>
         /// Publishes a message to a broker exchange and routing key using the specified semantic version.
         /// </summary>
         /// <typeparam name="T">The message payload type.</typeparam>
@@ -248,8 +263,12 @@ namespace Pigeon.Messaging.Producing
         /// <param name="route">The publishing route.</param>
         /// <param name="version">The semantic version for the message contract.</param>
         /// <param name="cancellationToken">A token to observe for cancellation.</param>
+        /// <param name="headers">Optional Pigeon message headers.</param>
+        /// <param name="metadata">Optional Pigeon message metadata.</param>
         /// <returns>A value task that completes when the message has been published or persisted to outbox.</returns>
-        protected virtual async ValueTask PublishCore<T>(T message, PublishingRoute route, SemanticVersion version, CancellationToken cancellationToken = default) where T : class
+        protected virtual async ValueTask PublishCore<T>(T message, PublishingRoute route, SemanticVersion version,
+            CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string> headers = null,
+            IReadOnlyDictionary<string, string> metadata = null) where T : class
         {
             var publishContext = new PublishContext
             {
@@ -259,6 +278,13 @@ namespace Pigeon.Messaging.Producing
                 Route = route,
                 Version = version
             };
+
+            if (headers != null)
+                foreach (var header in headers)
+                    publishContext.AddHeader(header.Key, header.Value);
+            if (metadata != null)
+                foreach (var entry in metadata)
+                    publishContext.AddMetadata(entry.Key, entry.Value);
 
             foreach (var interceptor in _interceptors)
                 await interceptor.Intercept(publishContext, cancellationToken);
@@ -327,6 +353,9 @@ namespace Pigeon.Messaging.Producing
                 Message = message,
                 MessageVersion = version,
                 Metadata = publishContext.GetMetadata(),
+                Headers = publishContext.Headers.Count == 0
+                    ? null
+                    : new Dictionary<string, string>(publishContext.Headers, StringComparer.OrdinalIgnoreCase),
                 Domain = _settings.Domain,
                 Pigeon = _wrappedPayloadJsonPolicyProvider.SerializationInfo
             };

@@ -17,17 +17,20 @@ public sealed class IndexModel : PageModel
     private readonly IConsumerPayloadPreview _payloadPreview;
     private readonly IConsumerBrokerPublisher _brokerPublisher;
     private readonly IManualConsumerInvoker _manualInvoker;
+    private readonly IConsumerPayloadEditor _editor;
 
     /// <summary>
     /// Initializes the consumer list page with the host's discovered consumers.
     /// </summary>
     public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview,
-        IConsumerBrokerPublisher brokerPublisher, IManualConsumerInvoker manualInvoker)
+        IConsumerBrokerPublisher brokerPublisher, IManualConsumerInvoker manualInvoker,
+        IConsumerPayloadEditor editor)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _payloadPreview = payloadPreview ?? throw new ArgumentNullException(nameof(payloadPreview));
         _brokerPublisher = brokerPublisher ?? throw new ArgumentNullException(nameof(brokerPublisher));
         _manualInvoker = manualInvoker ?? throw new ArgumentNullException(nameof(manualInvoker));
+        _editor = editor ?? throw new ArgumentNullException(nameof(editor));
     }
 
     /// <summary>
@@ -50,6 +53,23 @@ public sealed class IndexModel : PageModel
     /// </summary>
     [BindProperty]
     public string PayloadJson { get; set; }
+
+    /// <summary>
+    /// Gets or sets JSON object fields for message headers.
+    /// </summary>
+    [BindProperty]
+    public string HeadersJson { get; set; }
+
+    /// <summary>
+    /// Gets or sets JSON object fields for message metadata.
+    /// </summary>
+    [BindProperty]
+    public string MetadataJson { get; set; }
+
+    /// <summary>
+    /// Gets the result of editor validation or template selection.
+    /// </summary>
+    public string EditorStatus { get; private set; }
 
     /// <summary>
     /// Gets the result of the most recent broker-mode test send.
@@ -99,6 +119,62 @@ public sealed class IndexModel : PageModel
             ? _payloadPreview.Create(payloadType)
             : null;
         PayloadJson ??= SelectedPreview?.SampleJson;
+        HeadersJson ??= "{}";
+        MetadataJson ??= "{}";
+    }
+
+    /// <summary>
+    /// Validates the editor input without sending or invoking a message.
+    /// </summary>
+    public IActionResult OnPostValidate(string topic, string version, string subscription,
+        string consumerType, string method)
+    {
+        OnGet(topic, version, subscription, consumerType, method);
+        if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method) ||
+            SelectedConsumer.PayloadType is null)
+        {
+            EditorStatus = "Select a registered consumer before validating.";
+            return Page();
+        }
+
+        try
+        {
+            _editor.Validate(SelectedConsumer.PayloadType, PayloadJson, HeadersJson, MetadataJson);
+            EditorStatus = "Payload, headers and metadata are valid for the selected message type.";
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or NotSupportedException)
+        {
+            EditorStatus = "The payload, headers or metadata are invalid for the selected message type.";
+        }
+
+        return Page();
+    }
+
+    /// <summary>
+    /// Loads a generated or empty JSON template without sending a message.
+    /// </summary>
+    public IActionResult OnPostTemplate(string topic, string version, string subscription,
+        string consumerType, string method, string template)
+    {
+        OnGet(topic, version, subscription, consumerType, method);
+        if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
+        {
+            EditorStatus = "Select a registered consumer before loading a template.";
+            return Page();
+        }
+
+        PayloadJson = template switch
+        {
+            "sample" => SelectedPreview?.SampleJson ?? "{}",
+            "empty" => "{}",
+            _ => PayloadJson
+        };
+        if (template is "sample" or "empty")
+            ModelState.Remove(nameof(PayloadJson));
+        EditorStatus = template is "sample" or "empty"
+            ? "Template loaded. Validate the payload before execution."
+            : "Unknown payload template.";
+        return Page();
     }
 
     /// <summary>
@@ -119,7 +195,9 @@ public sealed class IndexModel : PageModel
         var invalidInput = false;
         try
         {
-            await _brokerPublisher.PublishAsync(SelectedConsumer, PayloadJson, HttpContext.RequestAborted);
+            var input = _editor.Validate(SelectedConsumer.PayloadType, PayloadJson, HeadersJson, MetadataJson);
+            await _brokerPublisher.PublishAsync(SelectedConsumer, input.PayloadJson, HttpContext.RequestAborted,
+                input.Headers, input.Metadata);
             PublishStatus = "Test message published through the configured Pigeon producer.";
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException or FormatException)
@@ -162,9 +240,10 @@ public sealed class IndexModel : PageModel
         var invalidInput = false;
         try
         {
+            var input = _editor.Validate(SelectedConsumer.PayloadType, PayloadJson, HeadersJson, MetadataJson);
             var result = await _manualInvoker.InvokeAsync(SelectedConsumer.Topic,
                 SemanticVersion.Parse(SelectedConsumer.Version), SelectedConsumer.Subscription,
-                PayloadJson, HttpContext.RequestAborted);
+                input.PayloadJson, HttpContext.RequestAborted, input.Headers, input.Metadata);
             acknowledgementDecision = result.AcknowledgementDecision;
             SimulationStatus = "The registered consumer handled the test payload without a broker send.";
         }

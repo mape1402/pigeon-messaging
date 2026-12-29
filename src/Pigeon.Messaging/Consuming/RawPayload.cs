@@ -113,6 +113,28 @@ namespace Pigeon.Messaging.Consuming
             return dict;
         }
 
+        /// <summary>
+        /// Reads optional Pigeon message headers from the wrapped payload.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> GetHeaders()
+        {
+            using var document = JsonDocument.Parse(RawJson);
+            if (!document.RootElement.TryGetProperty(PropertyNames.Headers, out var headers))
+                return new Dictionary<string, string>();
+            if (headers.ValueKind != JsonValueKind.Object)
+                throw new JsonException("Invalid Pigeon message headers.");
+
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var header in headers.EnumerateObject())
+            {
+                if (header.Value.ValueKind != JsonValueKind.String ||
+                    !result.TryAdd(header.Name, header.Value.GetString()))
+                    throw new JsonException("Invalid Pigeon message headers.");
+            }
+
+            return result;
+        }
+
         private WrappedPayloadJsonPropertyNames PropertyNames
             => _propertyNames ?? WrappedPayloadJsonPolicy.Default.PropertyNames;
 
