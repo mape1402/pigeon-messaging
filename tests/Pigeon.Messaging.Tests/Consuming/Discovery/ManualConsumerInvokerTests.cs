@@ -1,0 +1,80 @@
+#if NET10_0
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
+using Pigeon.Messaging.Consuming.Configuration;
+using Pigeon.Messaging.Consuming.Dispatching;
+using Pigeon.Messaging.Contracts;
+
+namespace Pigeon.Messaging.Tests.Consuming.Discovery;
+
+public sealed class ManualConsumerInvokerTests
+{
+    [Fact]
+    public async Task InvokeAsync_RunsRegisteredHandlerInManualContext()
+    {
+        var services = CreateServices();
+        ConsumeContext received = null;
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (context, message) =>
+            {
+                received = context;
+                Assert.Equal("A-1", message.OrderId);
+                return Task.CompletedTask;
+            });
+        using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+            "orders.created", new SemanticVersion(2, 1, 0), "billing", "{\"OrderId\":\"A-1\"}");
+
+        Assert.NotNull(received);
+        Assert.Equal(ConsumeExecutionSource.Manual, received.ExecutionSource);
+        Assert.Equal("billing", received.Subscription);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_RejectsUnknownRouteWithoutHandlerInvocation()
+    {
+        var services = CreateServices();
+        using var provider = services.BuildServiceProvider();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+                "unknown", new SemanticVersion(2, 1, 0), "billing", "{}"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_RejectsInvalidJsonBeforeHandlerInvocation()
+    {
+        var services = CreateServices();
+        var invoked = false;
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (_, _) =>
+            {
+                invoked = true;
+                return Task.CompletedTask;
+            });
+        using var provider = services.BuildServiceProvider();
+
+        await Assert.ThrowsAsync<JsonException>(() =>
+            provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+                "orders.created", new SemanticVersion(2, 1, 0), "billing", "{invalid}"));
+
+        Assert.False(invoked);
+    }
+
+    private static ServiceCollection CreateServices()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string> { ["Pigeon:Domain"] = "Pigeon.Tests" })
+            .Build();
+        services.AddPigeon(configuration, _ => { });
+        return services;
+    }
+}
+#endif

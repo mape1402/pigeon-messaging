@@ -49,6 +49,7 @@
             services.AddSingleton<ConsumerExecutionDiagnostics>();
             services.AddSingleton<IConsumerExecutionDiagnostics>(provider => provider.GetRequiredService<ConsumerExecutionDiagnostics>());
             services.AddSingleton<IConsumingDispatcher, ConsumingDispatcher>();
+            services.AddSingleton<IManualConsumerInvoker, ManualConsumerInvoker>();
             services.AddSingleton<IRawPayloadFactory, RawPayloadFactory>();
             services.AddSingleton<IConsumeHandlerPipeline, ConsumeHandlerPipeline>();
             services.AddSingleton<IPigeonConsumeEnvelopeFactory, PigeonConsumeEnvelopeFactory>();

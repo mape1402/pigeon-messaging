@@ -69,10 +69,10 @@
             {
                 <p class="z-card-caption" role="status">@error</p>
             }
-            <section class="pigeon-panel-publish" aria-label="Broker mode test send">
-                <h3 class="z-card-title">Broker mode</h3>
-                <p class="z-card-caption">Publish a test message to the selected topic through this host's configured Pigeon producer.</p>
-                <form method="post" asp-page-handler="Publish">
+            <section class="pigeon-panel-publish" aria-label="Consumer test execution">
+                <h3 class="z-card-title">Test execution</h3>
+                <p class="z-card-caption">Publish through the configured broker or invoke the selected handler without a broker.</p>
+                <form method="post">
                     <input type="hidden" name="topic" value="@selected.Topic" />
                     <input type="hidden" name="version" value="@selected.Version" />
                     <input type="hidden" name="subscription" value="@selected.Subscription" />
@@ -80,7 +80,10 @@
                     <input type="hidden" name="method" value="@selected.Method" />
                     <label asp-for="PayloadJson">JSON payload</label>
                     <textarea asp-for="PayloadJson" class="pigeon-panel-editor" rows="10" spellcheck="false"></textarea>
-                    <button type="submit" class="z-button z-button-primary">Publish test message</button>
+                    <div class="pigeon-panel-actions">
+                        <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary">Publish through broker</button>
+                        <button type="submit" asp-page-handler="Simulate" class="z-button">Simulate handler</button>
+                    </div>
                 </form>
                 @if (Model.PublishStatus is { } status)
                 {
@@ -89,6 +92,14 @@
                 @if (Model.PublishError is { } publishError)
                 {
                     <p class="z-card-caption" role="alert">@publishError</p>
+                }
+                @if (Model.SimulationStatus is { } simulationStatus)
+                {
+                    <p class="z-card-caption" role="status">@simulationStatus</p>
+                }
+                @if (Model.SimulationError is { } simulationError)
+                {
+                    <p class="z-card-caption" role="alert">@simulationError</p>
                 }
             </section>
         </aside>
