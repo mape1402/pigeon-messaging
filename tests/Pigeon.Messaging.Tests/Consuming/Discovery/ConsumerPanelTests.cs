@@ -23,18 +23,22 @@ public sealed class ConsumerPanelTests
 
     [Fact]
     public void PageModel_RequiresCatalog()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(null!, Substitute.For<IConsumerPayloadPreview>()));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(null!, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>()));
 
     [Fact]
     public void PageModel_RequiresPayloadPreview()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), null!));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), null!, Substitute.For<IConsumerBrokerPublisher>()));
+
+    [Fact]
+    public void PageModel_RequiresBrokerPublisher()
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), null!));
 
     [Fact]
     public void PageModel_HandlesNoRegisteredConsumers()
     {
         var catalog = Substitute.For<IConsumerCatalog>();
         catalog.GetConsumers().Returns(Array.Empty<ConsumerDescriptor>());
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>());
 
         page.OnGet();
 
@@ -53,7 +57,7 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("alpha", "2.0.0", "Default", "A", "Handle", "Message"),
             new ConsumerDescriptor("alpha", "1.0.0", "Default", "A", "Handle", "Message")
         });
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>());
 
         page.OnGet();
 
@@ -71,7 +75,7 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("alpha", "1.0.0", "Default", "First", "Handle", "Message"),
             new ConsumerDescriptor("beta", "2.0.0", "billing", "Second", "Handle", "Message")
         });
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>());
 
         page.OnGet("beta", "2.0.0", "billing", "Second", "Handle");
         Assert.Equal("Second", page.SelectedConsumer.ConsumerType);
@@ -91,7 +95,7 @@ public sealed class ConsumerPanelTests
         var generator = Substitute.For<IConsumerPayloadPreview>();
         var expected = new PayloadPreview("{}", "{}", null);
         generator.Create(typeof(PreviewMessage)).Returns(expected);
-        var page = new IndexModel(catalog, generator);
+        var page = new IndexModel(catalog, generator, Substitute.For<IConsumerBrokerPublisher>());
 
         page.OnGet();
 

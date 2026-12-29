@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Pigeon.Messaging.Consuming.Discovery;
 using Pigeon.Messaging.Contracts;
@@ -11,14 +13,16 @@ public sealed class IndexModel : PageModel
 {
     private readonly IConsumerCatalog _catalog;
     private readonly IConsumerPayloadPreview _payloadPreview;
+    private readonly IConsumerBrokerPublisher _brokerPublisher;
 
     /// <summary>
     /// Initializes the consumer list page with the host's discovered consumers.
     /// </summary>
-    public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview)
+    public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview, IConsumerBrokerPublisher brokerPublisher)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _payloadPreview = payloadPreview ?? throw new ArgumentNullException(nameof(payloadPreview));
+        _brokerPublisher = brokerPublisher ?? throw new ArgumentNullException(nameof(brokerPublisher));
     }
 
     /// <summary>
@@ -35,6 +39,22 @@ public sealed class IndexModel : PageModel
     /// Gets the selected consumer's payload schema and sample, when available.
     /// </summary>
     public PayloadPreview SelectedPreview { get; private set; }
+
+    /// <summary>
+    /// Gets or sets the JSON payload submitted for a broker-mode test send.
+    /// </summary>
+    [BindProperty]
+    public string PayloadJson { get; set; }
+
+    /// <summary>
+    /// Gets the result of the most recent broker-mode test send.
+    /// </summary>
+    public string PublishStatus { get; private set; }
+
+    /// <summary>
+    /// Gets an error to display when a broker-mode test send cannot complete.
+    /// </summary>
+    public string PublishError { get; private set; }
 
     /// <summary>
     /// Loads registered consumers and selects the requested handler when present.
@@ -58,5 +78,41 @@ public sealed class IndexModel : PageModel
         SelectedPreview = SelectedConsumer?.PayloadType is { } payloadType
             ? _payloadPreview.Create(payloadType)
             : null;
+        PayloadJson ??= SelectedPreview?.SampleJson;
+    }
+
+    /// <summary>
+    /// Sends a test payload only for a handler registered in this host.
+    /// </summary>
+    public async Task<IActionResult> OnPostPublishAsync(
+        string topic, string version, string subscription, string consumerType, string method)
+    {
+        OnGet(topic, version, subscription, consumerType, method);
+        if (SelectedConsumer is null ||
+            !string.Equals(SelectedConsumer.Topic, topic, StringComparison.Ordinal) ||
+            !string.Equals(SelectedConsumer.Version, version, StringComparison.Ordinal) ||
+            !string.Equals(SelectedConsumer.Subscription, subscription, StringComparison.Ordinal) ||
+            !string.Equals(SelectedConsumer.ConsumerType, consumerType, StringComparison.Ordinal) ||
+            !string.Equals(SelectedConsumer.Method, method, StringComparison.Ordinal))
+        {
+            PublishError = "Select a registered consumer before publishing.";
+            return Page();
+        }
+
+        try
+        {
+            await _brokerPublisher.PublishAsync(SelectedConsumer, PayloadJson, HttpContext.RequestAborted);
+            PublishStatus = "Test message published through the configured Pigeon producer.";
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or FormatException)
+        {
+            PublishError = "The payload or selected consumer contract is invalid.";
+        }
+        catch (Exception) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            PublishError = "The broker publish failed. Check the host broker configuration and logs.";
+        }
+
+        return Page();
     }
 }
