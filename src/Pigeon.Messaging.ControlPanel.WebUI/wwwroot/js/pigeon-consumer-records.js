@@ -11,6 +11,8 @@
     const metadata = field("MetadataJson");
     const publish = document.getElementById("pigeon-publish");
     const simulate = document.getElementById("pigeon-simulate");
+    const confirmSend = document.getElementById("ConfirmBrokerSend");
+    const confirmationStatus = document.getElementById("pigeon-send-confirmation-status");
     const nameInput = document.getElementById("pigeon-scenario-name");
     const status = document.getElementById("pigeon-scenario-status");
     const scenarioList = document.getElementById("pigeon-scenarios");
@@ -20,6 +22,13 @@
     const suffix = JSON.stringify(selection);
     const scenarioKey = "pigeon:scenarios:" + suffix;
     const historyKey = "pigeon:history:" + suffix;
+
+    form.addEventListener("submit", event => {
+        if (event.submitter === publish && !confirmSend?.checked) {
+            event.preventDefault();
+            confirmationStatus.textContent = "Confirm this real broker send before publishing.";
+        }
+    });
 
     function read(storage, key) {
         try {

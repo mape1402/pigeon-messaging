@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Pigeon.Messaging.Consuming.Discovery;
 using Pigeon.Messaging.Consuming.Dispatching;
 using Pigeon.Messaging.Contracts;
@@ -18,19 +20,24 @@ public sealed class IndexModel : PageModel
     private readonly IConsumerBrokerPublisher _brokerPublisher;
     private readonly IManualConsumerInvoker _manualInvoker;
     private readonly IConsumerPayloadEditor _editor;
+    private readonly IHostEnvironment _environment;
+    private readonly IOptions<PigeonControlPanelOptions> _options;
 
     /// <summary>
     /// Initializes the consumer list page with the host's discovered consumers.
     /// </summary>
     public IndexModel(IConsumerCatalog catalog, IConsumerPayloadPreview payloadPreview,
         IConsumerBrokerPublisher brokerPublisher, IManualConsumerInvoker manualInvoker,
-        IConsumerPayloadEditor editor)
+        IConsumerPayloadEditor editor, IHostEnvironment environment,
+        IOptions<PigeonControlPanelOptions> options)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _payloadPreview = payloadPreview ?? throw new ArgumentNullException(nameof(payloadPreview));
         _brokerPublisher = brokerPublisher ?? throw new ArgumentNullException(nameof(brokerPublisher));
         _manualInvoker = manualInvoker ?? throw new ArgumentNullException(nameof(manualInvoker));
         _editor = editor ?? throw new ArgumentNullException(nameof(editor));
+        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+        _options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
     /// <summary>
@@ -95,6 +102,22 @@ public sealed class IndexModel : PageModel
     /// Gets the outcome, acknowledgement visibility, error and elapsed time of a test action.
     /// </summary>
     public ConsumerExecutionResult ExecutionResult { get; private set; }
+
+    /// <summary>
+    /// Gets the current host environment name for the test action banner.
+    /// </summary>
+    public string EnvironmentName => _environment.EnvironmentName;
+
+    /// <summary>
+    /// Gets whether this host permits test execution in the current environment.
+    /// </summary>
+    public bool ExecutionEnabled => !_environment.IsProduction() || _options.Value.AllowProductionExecution;
+
+    /// <summary>
+    /// Gets or sets the operator's confirmation for a real broker publication.
+    /// </summary>
+    [BindProperty]
+    public bool ConfirmBrokerSend { get; set; }
 
     /// <summary>
     /// Loads registered consumers and selects the requested handler when present.
@@ -191,6 +214,17 @@ public sealed class IndexModel : PageModel
             return Page();
         }
 
+        if (!ExecutionEnabled || !ConfirmBrokerSend)
+        {
+            PublishError = !ExecutionEnabled
+                ? "Test execution is disabled in Production by the host."
+                : "Confirm this real broker send before publishing.";
+            ExecutionResult = new ConsumerExecutionResult("Broker", "Rejected", "No broker delivery", 0, PublishError);
+            ConfirmBrokerSend = false;
+            ModelState.Remove(nameof(ConfirmBrokerSend));
+            return Page();
+        }
+
         var stopwatch = Stopwatch.StartNew();
         var invalidInput = false;
         try
@@ -216,6 +250,8 @@ public sealed class IndexModel : PageModel
                 PublishStatus is not null ? "Published" : invalidInput ? "Rejected" : "Failed",
                 "Not observed: publishing does not report consumer acknowledgement.",
                 stopwatch.Elapsed.TotalMilliseconds, PublishError);
+            ConfirmBrokerSend = false;
+            ModelState.Remove(nameof(ConfirmBrokerSend));
         }
 
         return Page();
@@ -231,6 +267,13 @@ public sealed class IndexModel : PageModel
         if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
         {
             SimulationError = "Select a registered consumer before simulating.";
+            ExecutionResult = new ConsumerExecutionResult("Simulator", "Rejected", "No broker delivery", 0, SimulationError);
+            return Page();
+        }
+
+        if (!ExecutionEnabled)
+        {
+            SimulationError = "Test execution is disabled in Production by the host.";
             ExecutionResult = new ConsumerExecutionResult("Simulator", "Rejected", "No broker delivery", 0, SimulationError);
             return Page();
         }

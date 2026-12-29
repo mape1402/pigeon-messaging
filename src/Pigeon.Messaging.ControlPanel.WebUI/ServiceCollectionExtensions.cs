@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IConsumerPayloadPreview, ConsumerPayloadPreview>();
         services.TryAddSingleton<IConsumerPayloadEditor, ConsumerPayloadEditor>();
         services.TryAddScoped<IConsumerBrokerPublisher, ConsumerBrokerPublisher>();
+        services.AddOptions<PigeonControlPanelOptions>();
         services.AddRazorPages()
             .AddApplicationPart(typeof(ServiceCollectionExtensions).Assembly)
             .AddZoorceWebUI();
