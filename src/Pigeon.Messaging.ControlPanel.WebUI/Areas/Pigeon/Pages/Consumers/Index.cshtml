@@ -3,35 +3,57 @@
 @{
     ViewData["Title"] = "Pigeon consumers";
 }
+<link rel="stylesheet" href="~/_content/Pigeon.Messaging.ControlPanel.WebUI/css/pigeon-control-panel.css" asp-append-version="true" />
 
-<section class="z-panel" aria-label="Registered Pigeon consumers" style="min-height:calc(100vh - 10rem)">
-    <div class="z-toolbar">
-        <p class="z-card-caption">Consumers registered in this host, grouped by topic and contract version.</p>
-    </div>
-    @if (Model.Consumers.Count == 0)
-    {
-        <p class="z-card-caption" role="status" style="padding:1.5rem">No consumers are registered in this host.</p>
-    }
-    else
-    {
-        <div class="z-data-shell">
-            <table class="z-data-grid">
-                <thead>
-                    <tr><th scope="col">Topic</th><th scope="col">Version</th><th scope="col">Subscription</th><th scope="col">Consumer</th><th scope="col">Message type</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var consumer in Model.Consumers)
-                    {
-                        <tr>
-                            <td><strong>@consumer.Topic</strong></td>
-                            <td><span class="z-badge z-badge-primary">@consumer.Version</span></td>
-                            <td>@consumer.Subscription</td>
-                            <td><code>@consumer.ConsumerType.@consumer.Method</code></td>
-                            <td><code>@consumer.MessageType</code></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="pigeon-panel">
+    <section class="z-panel pigeon-panel-catalog" aria-label="Registered Pigeon consumers">
+        <div class="z-toolbar">
+            <p class="z-card-caption">Consumers registered in this host, grouped by topic and contract version.</p>
         </div>
+        @if (Model.Consumers.Count == 0)
+        {
+            <p class="z-card-caption pigeon-panel-empty" role="status">No consumers are registered in this host.</p>
+        }
+        else
+        {
+            <div class="z-data-shell">
+                <table class="z-data-grid">
+                    <thead>
+                        <tr><th scope="col">Topic</th><th scope="col">Version</th><th scope="col">Subscription</th><th scope="col">Consumer</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var consumer in Model.Consumers)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-area="Pigeon" asp-page="/Consumers/Index"
+                                       asp-route-topic="@consumer.Topic" asp-route-version="@consumer.Version"
+                                       asp-route-subscription="@consumer.Subscription" asp-route-consumerType="@consumer.ConsumerType"
+                                       asp-route-method="@consumer.Method"
+                                       aria-current="@(Model.SelectedConsumer == consumer ? "true" : null)">@consumer.Topic</a>
+                                </td>
+                                <td><span class="z-badge z-badge-primary">@consumer.Version</span></td>
+                                <td>@consumer.Subscription</td>
+                                <td><code>@consumer.ConsumerType.@consumer.Method</code></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    @if (Model.SelectedConsumer is { } selected)
+    {
+        <aside class="z-panel pigeon-panel-inspector" aria-label="Selected consumer details">
+            <p class="z-section-kicker">Selected consumer</p>
+            <h2 class="z-card-title">@selected.Topic</h2>
+            <dl class="pigeon-panel-details">
+                <div><dt>Contract version</dt><dd>@selected.Version</dd></div>
+                <div><dt>Subscription</dt><dd>@selected.Subscription</dd></div>
+                <div><dt>Consumer</dt><dd><code>@selected.ConsumerType</code></dd></div>
+                <div><dt>Handler</dt><dd><code>@selected.Method</code></dd></div>
+                <div><dt>Message type</dt><dd><code>@selected.MessageType</code></dd></div>
+            </dl>
+        </aside>
     }
-</section>
+</div>

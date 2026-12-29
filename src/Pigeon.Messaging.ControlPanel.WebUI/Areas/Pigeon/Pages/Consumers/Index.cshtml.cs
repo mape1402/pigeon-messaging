@@ -25,14 +25,27 @@ public sealed class IndexModel : PageModel
     public IReadOnlyList<ConsumerDescriptor> Consumers { get; private set; } = Array.Empty<ConsumerDescriptor>();
 
     /// <summary>
-    /// Loads the registered consumers in a stable topic and version order.
+    /// Gets the consumer selected for inspection, or null when the host has none.
     /// </summary>
-    public void OnGet()
+    public ConsumerDescriptor SelectedConsumer { get; private set; }
+
+    /// <summary>
+    /// Loads registered consumers and selects the requested handler when present.
+    /// </summary>
+    public void OnGet(string topic = null, string version = null, string subscription = null, string consumerType = null, string method = null)
     {
         Consumers = _catalog.GetConsumers()
             .OrderBy(consumer => consumer.Topic, StringComparer.OrdinalIgnoreCase)
             .ThenBy(consumer => SemanticVersion.Parse(consumer.Version))
             .ThenBy(consumer => consumer.ConsumerType, StringComparer.Ordinal)
             .ToArray();
+
+        SelectedConsumer = Consumers.FirstOrDefault(consumer =>
+            string.Equals(consumer.Topic, topic, StringComparison.Ordinal) &&
+            string.Equals(consumer.Version, version, StringComparison.Ordinal) &&
+            string.Equals(consumer.Subscription, subscription, StringComparison.Ordinal) &&
+            string.Equals(consumer.ConsumerType, consumerType, StringComparison.Ordinal) &&
+            string.Equals(consumer.Method, method, StringComparison.Ordinal))
+            ?? Consumers.FirstOrDefault();
     }
 }
