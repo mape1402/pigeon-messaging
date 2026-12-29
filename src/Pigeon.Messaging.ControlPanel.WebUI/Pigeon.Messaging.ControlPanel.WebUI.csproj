@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>true</IsPackable>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <PackageId>Pigeon.Messaging.ControlPanel.WebUI</PackageId>
+    <Description>Zoorce Web UI module for the Pigeon consumer control panel.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Pigeon.Messaging\Pigeon.Messaging.csproj" />
+    <PackageReference Include="Zoorce.Web.UI" Version="1.4.0" />
+  </ItemGroup>
+</Project>

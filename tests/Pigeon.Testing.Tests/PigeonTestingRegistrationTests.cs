@@ -2,6 +2,7 @@ namespace Pigeon.Testing.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Pigeon.Messaging.Consuming.Discovery;
 
 public class PigeonTestingRegistrationTests
 {
@@ -35,5 +36,19 @@ public class PigeonTestingRegistrationTests
         var services = new ServiceCollection();
         Assert.Same(services, services.AddPigeonTestingAdapter());
         Assert.Contains(services, x => x.ServiceType == typeof(IPigeonTestingTransport));
+    }
+
+    [Fact]
+    public void AddAdapter_ExposesRegisteredConsumers()
+    {
+        var services = new ServiceCollection();
+        services.AddPigeonTestingAdapter(typeof(CustomerCreatedConsumer).Assembly);
+        using var provider = services.BuildServiceProvider();
+
+        var catalog = provider.GetRequiredService<IConsumerCatalog>();
+        var consumer = Assert.Single(catalog.GetConsumers().Where(x => x.ConsumerType == typeof(CustomerCreatedConsumer).FullName));
+        Assert.Equal(nameof(CustomerCreatedMessage), consumer.Topic);
+        Assert.Equal("1.0.0", consumer.Version);
+        Assert.Equal("Default", consumer.Subscription);
     }
 }

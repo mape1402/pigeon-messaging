@@ -3,6 +3,7 @@ namespace Microsoft.Extensions.DependencyInjection
     using Microsoft.Extensions.Configuration;
     using Pigeon.Messaging.Consuming.Configuration;
     using Pigeon.Messaging.Consuming.Management;
+    using Pigeon.Messaging.Consuming.Discovery;
     using Pigeon.Messaging.Producing.Management;
     using Pigeon.Messaging.Topology;
     using Pigeon.Testing;
@@ -64,7 +65,11 @@ namespace Microsoft.Extensions.DependencyInjection
             if (consumingConfigurator == null)
                 throw new InvalidOperationException("Pigeon testing could not resolve the consuming configurator.");
 
-            new PigeonTestingConsumerScanner(services, consumingConfigurator).Scan(assemblies);
+            var consumerCatalog = services
+                .FirstOrDefault(descriptor => descriptor.ServiceType == typeof(IConsumerCatalog))
+                ?.ImplementationInstance as ConsumerCatalog;
+
+            new PigeonTestingConsumerScanner(services, consumingConfigurator, consumerCatalog).Scan(assemblies);
             return services;
         }
 
