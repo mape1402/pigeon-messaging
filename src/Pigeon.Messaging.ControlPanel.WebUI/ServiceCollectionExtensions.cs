@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Zoorce.Web.UI;
+using Zoorce.Web.UI.Abstractions.Navigation;
 
 namespace Pigeon.Messaging.ControlPanel.WebUI;
 
@@ -15,6 +17,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddScoped<INavigationProvider, PigeonNavigationProvider>();
         services.AddRazorPages()
             .AddApplicationPart(typeof(ServiceCollectionExtensions).Assembly)
             .AddZoorceWebUI();
