@@ -71,6 +71,9 @@
             }
             <section class="pigeon-panel-publish" aria-label="Consumer test execution">
                 <h3 class="z-card-title">Test execution</h3>
+                <p class="pigeon-panel-banner" role="status">
+                    Environment: <strong>@Model.EnvironmentName</strong>@(Model.ExecutionEnabled ? ". Test actions are enabled." : ". Test actions are disabled by default in Production.")
+                </p>
                 <p class="z-card-caption">Publish through the configured broker or invoke the selected handler without a broker.</p>
                 <form method="post" id="pigeon-test-form">
                     <input type="hidden" name="topic" value="@selected.Topic" />
@@ -91,11 +94,19 @@
                         <label asp-for="MetadataJson">Message metadata (JSON object of strings)</label>
                         <textarea asp-for="MetadataJson" class="pigeon-panel-editor" rows="4" spellcheck="false"></textarea>
                     </details>
+                    @if (Model.ExecutionEnabled)
+                    {
+                        <div class="pigeon-panel-confirm">
+                            <input asp-for="ConfirmBrokerSend" />
+                            <label asp-for="ConfirmBrokerSend">I confirm this will publish a real message through the configured broker.</label>
+                        </div>
+                    }
                     <div class="pigeon-panel-actions">
                         <button type="submit" asp-page-handler="Validate" class="z-button">Validate JSON</button>
-                        <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary" id="pigeon-publish">Publish through broker</button>
-                        <button type="submit" asp-page-handler="Simulate" class="z-button" id="pigeon-simulate">Simulate handler</button>
+                        <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary" id="pigeon-publish" disabled="@(!Model.ExecutionEnabled)">Publish through broker</button>
+                        <button type="submit" asp-page-handler="Simulate" class="z-button" id="pigeon-simulate" disabled="@(!Model.ExecutionEnabled)">Simulate handler</button>
                     </div>
+                    <p id="pigeon-send-confirmation-status" class="z-card-caption" role="status"></p>
                 </form>
                 @if (Model.EditorStatus is { } editorStatus)
                 {
@@ -131,7 +142,7 @@
                 </section>
                 <section class="pigeon-panel-records" aria-label="Send history">
                     <h4 class="z-card-title">Send history</h4>
-                    <p class="z-card-caption">Recent successful sends and simulations in this browser tab. Replay repeats the selected action.</p>
+                    <p class="z-card-caption">Recent successful sends and simulations in this browser tab. Replay repeats the selected action; broker replay requires confirmation.</p>
                     <ul id="pigeon-send-history" class="pigeon-panel-record-list"></ul>
                 </section>
             </section>
