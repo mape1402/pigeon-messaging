@@ -2,6 +2,7 @@
 {
     using Microsoft.Extensions.DependencyInjection;
     using Pigeon.Messaging.Consuming.Dispatching;
+    using Pigeon.Messaging.Consuming.Discovery;
     using Pigeon.Messaging.Contracts;
     using System.Reflection;
 
@@ -14,17 +15,20 @@
     {
         private readonly IServiceCollection _services;
         private readonly IConsumingConfigurator _configurator;
+        private readonly ConsumerCatalog _catalog;
 
         /// <summary>
         /// Creates a new instance of <see cref="ConsumerScanner"/>.
         /// </summary>
         /// <param name="services">The DI service collection where consumers will be registered.</param>
         /// <param name="configurator">The consuming configurator to register consumer handlers.</param>
+        /// <param name="catalog">Optional catalog that receives successfully registered handlers.</param>
         /// <exception cref="ArgumentNullException">If any argument is null.</exception>
-        public ConsumerScanner(IServiceCollection services, IConsumingConfigurator configurator)
+        public ConsumerScanner(IServiceCollection services, IConsumingConfigurator configurator, ConsumerCatalog catalog = null)
         {
             _services = services ?? throw new ArgumentNullException(nameof(services));
             _configurator = configurator ?? throw new ArgumentNullException(nameof(configurator));
+            _catalog = catalog;
         }
 
         /// <summary>
@@ -116,6 +120,14 @@
                 addConsumerMethod.Invoke(_configurator, new object[] { topic, version, subscription, handlerDelegate });
             else
                 addConsumerMethod.Invoke(_configurator, new object[] { topic, version, handlerDelegate });
+
+            _catalog?.Add(new ConsumerDescriptor(
+                topic,
+                version.ToString(),
+                hasSubscription ? subscription : ConsumerEndpoint.DefaultSubscription,
+                consumerType.FullName ?? consumerType.Name,
+                method.Name,
+                messageType.FullName ?? messageType.Name));
 
             // Register consumer class in DI container as scoped
             _services.AddScoped(consumerType);

@@ -2,6 +2,7 @@
 using NSubstitute;
 using Pigeon.Messaging.Consuming.Configuration;
 using Pigeon.Messaging.Consuming.Dispatching;
+using Pigeon.Messaging.Consuming.Discovery;
 using Pigeon.Messaging.Contracts;
 
 namespace Pigeon.Messaging.Tests.Consuming.Configuration;
@@ -90,6 +91,45 @@ public class ConsumerScannerTests
             scanner.ScanHubConsumers([typeof(InvalidSignatureConsumer)]));
 
         Assert.Contains("has an invalid signature", ex.Message);
+    }
+
+    [Fact]
+    public void Scan_ShouldExposeTopicVersionAndSubscription()
+    {
+        var catalog = new ConsumerCatalog();
+        var scanner = new ConsumerScanner(_services, _subConfigurator, catalog);
+
+        scanner.ScanHubConsumers([typeof(SubscriptionConsumer)]);
+
+        var consumer = Assert.Single(catalog.GetConsumers());
+        Assert.Equal("sample-topic", consumer.Topic);
+        Assert.Equal("1.0.0", consumer.Version);
+        Assert.Equal("billing", consumer.Subscription);
+        Assert.Equal(typeof(SubscriptionConsumer).FullName, consumer.ConsumerType);
+        Assert.Equal(nameof(SubscriptionConsumer.Handle), consumer.Method);
+        Assert.Equal(typeof(SampleMessage).FullName, consumer.MessageType);
+    }
+
+    [Fact]
+    public void Scan_ShouldNotExposeAbstractConsumers()
+    {
+        var catalog = new ConsumerCatalog();
+        var scanner = new ConsumerScanner(_services, _subConfigurator, catalog);
+
+        scanner.ScanHubConsumers([typeof(AbstractConsumer)]);
+
+        Assert.Empty(catalog.GetConsumers());
+    }
+
+    [Fact]
+    public void Scan_ShouldNotExposeInvalidHandlers()
+    {
+        var catalog = new ConsumerCatalog();
+        var scanner = new ConsumerScanner(_services, _subConfigurator, catalog);
+
+        Assert.Throws<InvalidOperationException>(() => scanner.ScanHubConsumers([typeof(InvalidSignatureConsumer)]));
+
+        Assert.Empty(catalog.GetConsumers());
     }
 
     // ---------- Dummy consumers ----------

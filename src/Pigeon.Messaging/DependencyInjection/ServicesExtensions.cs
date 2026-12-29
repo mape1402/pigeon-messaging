@@ -6,6 +6,7 @@
     using Pigeon.Messaging.Consuming.Configuration;
     using Pigeon.Messaging.Consuming;
     using Pigeon.Messaging.Consuming.Dispatching;
+    using Pigeon.Messaging.Consuming.Discovery;
     using Pigeon.Messaging.Consuming.Management;
     using Pigeon.Messaging.Contracts;
     using Pigeon.Messaging.Outbox;
@@ -41,6 +42,8 @@
             // Register core consuming components.
             IConsumingConfigurator consumingConfigurator = new ConsumingConfigurator();
             services.AddSingleton(consumingConfigurator);
+            var consumerCatalog = new ConsumerCatalog();
+            services.AddSingleton<IConsumerCatalog>(consumerCatalog);
             services.AddSingleton<ConsumeContextAccessor>();
             services.AddSingleton<IConsumeContextAccessor>(provider => provider.GetRequiredService<ConsumeContextAccessor>());
             services.AddSingleton<ConsumerExecutionDiagnostics>();
@@ -86,7 +89,7 @@
             services.AddSingleton<ISerializer>(p => new DefaultSerializer(settingsBuilder.JsonSerializerOptions));
 
             // Scan assemblies for consumers and register them.
-            new ConsumerScanner(services, consumingConfigurator)
+            new ConsumerScanner(services, consumingConfigurator, consumerCatalog)
                 .Scan(settingsBuilder.GlobalSettings.TargetAssemblies);
 
             return new PigeonServiceBuilder(settingsBuilder);
