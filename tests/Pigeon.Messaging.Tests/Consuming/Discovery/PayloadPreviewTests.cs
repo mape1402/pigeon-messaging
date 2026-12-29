@@ -36,5 +36,35 @@ public sealed class PayloadPreviewTests
 
         Assert.Throws<ArgumentNullException>(() => provider.GetRequiredService<IConsumerPayloadPreview>().Create(null!));
     }
+
+    [Fact]
+    public void Create_GeneratesSerializerValidGuidAndDateSamples()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var services = new ServiceCollection();
+        services.AddSingleton(options);
+        services.AddPigeonControlPanel();
+        using var provider = services.BuildServiceProvider();
+
+        var preview = provider.GetRequiredService<IConsumerPayloadPreview>().Create(typeof(FormattedMessage));
+
+        Assert.Null(preview.Error);
+        var message = JsonSerializer.Deserialize<FormattedMessage>(preview.SampleJson!, options);
+        Assert.NotNull(message);
+        Assert.NotEqual(Guid.Empty, message.OrderId);
+        Assert.NotEqual(default, message.CreatedAt);
+        Assert.NotEqual(default, message.UpdatedAt);
+        Assert.NotEqual(default, message.DueDate);
+        Assert.NotEqual(default, message.StartAt);
+    }
+
+    private sealed class FormattedMessage
+    {
+        public Guid OrderId { get; init; }
+        public DateTime CreatedAt { get; init; }
+        public DateTimeOffset UpdatedAt { get; init; }
+        public DateOnly DueDate { get; init; }
+        public TimeOnly StartAt { get; init; }
+    }
 }
 #endif

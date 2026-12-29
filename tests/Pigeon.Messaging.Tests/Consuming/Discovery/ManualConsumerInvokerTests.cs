@@ -105,6 +105,69 @@ public sealed class ManualConsumerInvokerTests
         Assert.False(invoked);
     }
 
+    [Fact]
+    public async Task InvokeAsync_AsynchronouslyDisposesScopedDependencyAfterSuccess()
+    {
+        var services = CreateServices();
+        var disposals = 0;
+        services.AddScoped(_ => new AsyncOnlyDependency(() => disposals++));
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (context, _) =>
+            {
+                context.Services.GetRequiredService<AsyncOnlyDependency>();
+                return Task.CompletedTask;
+            });
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+            "orders.created", new SemanticVersion(2, 1, 0), "billing", "{}");
+
+        Assert.Equal(1, disposals);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InvokeAsync_AsynchronouslyDisposesScopedDependencyAfterFailure(bool cancel)
+    {
+        var services = CreateServices();
+        var disposals = 0;
+        services.AddScoped(_ => new AsyncOnlyDependency(() => disposals++));
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (context, _) =>
+            {
+                context.Services.GetRequiredService<AsyncOnlyDependency>();
+                return cancel
+                    ? Task.FromException(new OperationCanceledException())
+                    : Task.FromException(new InvalidOperationException("handler failed"));
+            });
+        await using var provider = services.BuildServiceProvider();
+
+        var exception = await Record.ExceptionAsync(() =>
+            provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+                "orders.created", new SemanticVersion(2, 1, 0), "billing", "{}"));
+
+        Assert.IsType(cancel ? typeof(OperationCanceledException) : typeof(InvalidOperationException), exception);
+        Assert.Equal(1, disposals);
+    }
+
+    private sealed class AsyncOnlyDependency : IAsyncDisposable
+    {
+        private readonly Action _onDispose;
+
+        public AsyncOnlyDependency(Action onDispose) => _onDispose = onDispose;
+
+        public ValueTask DisposeAsync()
+        {
+            _onDispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private static ServiceCollection CreateServices()
     {
         var services = new ServiceCollection();

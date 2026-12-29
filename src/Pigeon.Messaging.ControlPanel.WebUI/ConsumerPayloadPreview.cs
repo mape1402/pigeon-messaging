@@ -34,8 +34,12 @@ internal sealed class ConsumerPayloadPreview : IConsumerPayloadPreview
             var schema = JsonSchemaExporter.GetJsonSchemaAsNode(
                 schemaOptions, messageType, new JsonSchemaExporterOptions());
             var sample = CreateSample(schema, schema, 0);
+            if (sample is null)
+                throw new NotSupportedException("A usable sample could not be generated.");
             var formatting = new JsonSerializerOptions { WriteIndented = true };
-            return new PayloadPreview(schema.ToJsonString(formatting), sample?.ToJsonString(formatting) ?? "null", null);
+            var sampleJson = sample.ToJsonString(formatting);
+            JsonSerializer.Deserialize(sampleJson, messageType, _serializerOptions);
+            return new PayloadPreview(schema.ToJsonString(formatting), sampleJson, null);
         }
         catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or JsonException)
         {
@@ -73,11 +77,26 @@ internal sealed class ConsumerPayloadPreview : IConsumerPayloadPreview
         {
             "object" => CreateObjectSample(definition, root, depth),
             "array" => new JsonArray(),
-            "string" => JsonValue.Create("string"),
+            "string" => CreateStringSample(definition),
             "integer" or "number" => JsonValue.Create(0),
             "boolean" => JsonValue.Create(false),
             _ => null
         };
+    }
+
+    private static JsonNode CreateStringSample(JsonObject definition)
+    {
+        var format = definition["format"]?.GetValue<string>();
+        return JsonValue.Create(format switch
+        {
+            "uuid" => "00000000-0000-0000-0000-000000000001",
+            "date-time" => "2024-01-01T00:00:00Z",
+            "date" => "2024-01-01",
+            "time" => "12:00:00",
+            "duration" => "PT1S",
+            "uri" => "https://example.test/resource",
+            _ => "string"
+        });
     }
 
     private static JsonObject CreateObjectSample(JsonObject definition, JsonNode root, int depth)
