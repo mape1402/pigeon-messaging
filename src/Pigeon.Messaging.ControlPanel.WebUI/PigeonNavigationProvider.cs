@@ -10,6 +10,6 @@ public sealed class PigeonNavigationProvider : INavigationProvider
     /// <inheritdoc />
     public IReadOnlyList<NavigationItem> GetItems() =>
     [
-        new("Pigeon consumers", "/pigeon/consumers", "◈", MatchMode: NavigationMatchMode.Exact)
+        new("Pigeon", "/pigeon/consumers", "◈", MatchMode: NavigationMatchMode.Exact)
     ];
 }
