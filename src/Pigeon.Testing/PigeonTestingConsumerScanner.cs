@@ -107,7 +107,8 @@ namespace Pigeon.Testing
                     subscription,
                     consumerType.FullName ?? consumerType.Name,
                     method.Name,
-                    typeof(TMessage).FullName ?? typeof(TMessage).Name));
+                    typeof(TMessage).FullName ?? typeof(TMessage).Name,
+                    typeof(TMessage)));
             }
         }
 

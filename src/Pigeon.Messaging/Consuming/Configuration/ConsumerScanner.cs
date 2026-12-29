@@ -127,7 +127,8 @@
                 hasSubscription ? subscription : ConsumerEndpoint.DefaultSubscription,
                 consumerType.FullName ?? consumerType.Name,
                 method.Name,
-                messageType.FullName ?? messageType.Name));
+                messageType.FullName ?? messageType.Name,
+                messageType));
 
             // Register consumer class in DI container as scoped
             _services.AddScoped(consumerType);
