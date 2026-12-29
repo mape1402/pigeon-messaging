@@ -26,12 +26,29 @@ public sealed class ManualConsumerInvokerTests
             });
         using var provider = services.BuildServiceProvider();
 
-        await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+        var result = await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
             "orders.created", new SemanticVersion(2, 1, 0), "billing", "{\"OrderId\":\"A-1\"}");
 
         Assert.NotNull(received);
         Assert.Equal(ConsumeExecutionSource.Manual, received.ExecutionSource);
         Assert.Equal("billing", received.Subscription);
+        Assert.Equal("No acknowledgement requested (simulation)", result.AcknowledgementDecision);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_ReportsRequestedAcknowledgementWithoutBrokerSettlement()
+    {
+        var services = CreateServices();
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (context, _) => context.CompleteAsync());
+        using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+            "orders.created", new SemanticVersion(2, 1, 0), "billing", "{}");
+
+        Assert.Equal("Complete requested (simulation)", result.AcknowledgementDecision);
     }
 
     [Fact]

@@ -10,6 +10,6 @@ public interface IManualConsumerInvoker
     /// <summary>
     /// Invokes the consumer registered for the specified topic, version and subscription.
     /// </summary>
-    Task InvokeAsync(string topic, SemanticVersion version, string subscription, string payloadJson,
+    Task<ManualConsumerResult> InvokeAsync(string topic, SemanticVersion version, string subscription, string payloadJson,
         CancellationToken cancellationToken = default);
 }

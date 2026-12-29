@@ -85,21 +85,21 @@
                         <button type="submit" asp-page-handler="Simulate" class="z-button">Simulate handler</button>
                     </div>
                 </form>
-                @if (Model.PublishStatus is { } status)
+                @if (Model.ExecutionResult is { } result)
                 {
-                    <p class="z-card-caption" role="status">@status</p>
-                }
-                @if (Model.PublishError is { } publishError)
-                {
-                    <p class="z-card-caption" role="alert">@publishError</p>
-                }
-                @if (Model.SimulationStatus is { } simulationStatus)
-                {
-                    <p class="z-card-caption" role="status">@simulationStatus</p>
-                }
-                @if (Model.SimulationError is { } simulationError)
-                {
-                    <p class="z-card-caption" role="alert">@simulationError</p>
+                    <div class="pigeon-panel-result" role="status" aria-label="Test execution result">
+                        <h4 class="z-card-title">Execution result</h4>
+                        <dl>
+                            <div><dt>Mode</dt><dd>@result.Mode</dd></div>
+                            <div><dt>Outcome</dt><dd>@result.Outcome</dd></div>
+                            <div><dt>Acknowledgement</dt><dd>@result.AcknowledgementDecision</dd></div>
+                            <div><dt>Duration</dt><dd>@result.DurationMilliseconds.ToString("F1") ms</dd></div>
+                        </dl>
+                        @if (result.Error is { } executionError)
+                        {
+                            <p class="z-card-caption" role="alert">@executionError</p>
+                        }
+                    </div>
                 }
             </section>
         </aside>

@@ -16,7 +16,7 @@ internal sealed class ManualConsumerInvoker : IManualConsumerInvoker
         _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
     }
 
-    public async Task InvokeAsync(string topic, SemanticVersion version, string subscription, string payloadJson,
+    public async Task<ManualConsumerResult> InvokeAsync(string topic, SemanticVersion version, string subscription, string payloadJson,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(topic))
@@ -47,7 +47,22 @@ internal sealed class ManualConsumerInvoker : IManualConsumerInvoker
             Topic = topic
         };
 
+        var acknowledgementDecision = "No acknowledgement requested (simulation)";
+        context.SetAcknowledgementCallbacks(
+            _ => Record("Complete requested (simulation)"),
+            (_, _) => Record("Fail requested (simulation)"),
+            (_, _) => Record("Retry requested (simulation)"),
+            (_, _) => Record("Reject requested (simulation)"));
+
         using (services.GetRequiredService<ConsumeContextAccessor>().Push(context))
             await configuration.Handler(context);
+
+        return new ManualConsumerResult(acknowledgementDecision);
+
+        Task Record(string decision)
+        {
+            acknowledgementDecision = decision;
+            return Task.CompletedTask;
+        }
     }
 }

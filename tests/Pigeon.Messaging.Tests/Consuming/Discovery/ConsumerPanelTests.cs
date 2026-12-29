@@ -1,8 +1,11 @@
 #if NET10_0
 using NSubstitute;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
 using Pigeon.Messaging.Consuming.Discovery;
 using Pigeon.Messaging.Consuming.Dispatching;
+using Pigeon.Messaging.Contracts;
 using Pigeon.Messaging.ControlPanel.WebUI.Areas.Pigeon.Pages.Consumers;
 using Pigeon.Messaging.ControlPanel.WebUI;
 using Zoorce.Web.UI.Abstractions.Navigation;
@@ -105,6 +108,74 @@ public sealed class ConsumerPanelTests
         page.OnGet();
 
         Assert.Same(expected, page.SelectedPreview);
+    }
+
+    [Fact]
+    public async Task PageModel_ReportsManualAcknowledgementAndDuration()
+    {
+        var catalog = Substitute.For<IConsumerCatalog>();
+        catalog.GetConsumers().Returns(new[]
+        {
+            new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
+        });
+        var invoker = Substitute.For<IManualConsumerInvoker>();
+        invoker.InvokeAsync("orders", new SemanticVersion(1, 0, 0), "billing", "{}", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ManualConsumerResult("Complete requested (simulation)")));
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
+            Substitute.For<IConsumerBrokerPublisher>(), invoker)
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
+            PayloadJson = "{}"
+        };
+
+        await page.OnPostSimulateAsync("orders", "1.0.0", "billing", "Handler", "Handle");
+
+        Assert.Equal("Handled", page.ExecutionResult.Outcome);
+        Assert.Equal("Complete requested (simulation)", page.ExecutionResult.AcknowledgementDecision);
+        Assert.True(page.ExecutionResult.DurationMilliseconds >= 0);
+    }
+
+    [Fact]
+    public async Task PageModel_ReportsUnknownBrokerAcknowledgement()
+    {
+        var catalog = Substitute.For<IConsumerCatalog>();
+        catalog.GetConsumers().Returns(new[]
+        {
+            new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
+        });
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
+            Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>())
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
+            PayloadJson = "{}"
+        };
+
+        await page.OnPostPublishAsync("orders", "1.0.0", "billing", "Handler", "Handle");
+
+        Assert.Equal("Published", page.ExecutionResult.Outcome);
+        Assert.StartsWith("Not observed", page.ExecutionResult.AcknowledgementDecision);
+    }
+
+    [Fact]
+    public async Task PageModel_RejectsUnknownConsumerWithoutInvokingSimulator()
+    {
+        var catalog = Substitute.For<IConsumerCatalog>();
+        catalog.GetConsumers().Returns(new[]
+        {
+            new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
+        });
+        var invoker = Substitute.For<IManualConsumerInvoker>();
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
+            Substitute.For<IConsumerBrokerPublisher>(), invoker)
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
+            PayloadJson = "{}"
+        };
+
+        await page.OnPostSimulateAsync("unknown", "1.0.0", "billing", "Handler", "Handle");
+
+        Assert.Equal("Rejected", page.ExecutionResult.Outcome);
+        await invoker.DidNotReceiveWithAnyArgs().InvokeAsync(default!, default, default!, default!, default);
     }
 }
 #endif

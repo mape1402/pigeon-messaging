@@ -82,6 +82,30 @@
     width: 100%;
 }
 
+.pigeon-panel-result {
+    border-top: 1px solid var(--z-border);
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+}
+
+.pigeon-panel-result dl {
+    display: grid;
+    gap: .5rem;
+    margin-bottom: 0;
+}
+
+.pigeon-panel-result dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.pigeon-panel-result dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
 @media (max-width: 900px) {
     .pigeon-panel {
         grid-template-columns: minmax(0, 1fr);
