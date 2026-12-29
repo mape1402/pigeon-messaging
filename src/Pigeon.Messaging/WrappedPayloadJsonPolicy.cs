@@ -40,7 +40,8 @@ namespace Pigeon.Messaging
                     ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.MessageVersion)),
                     ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.CreatedOnUtc)),
                     ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.Message)),
-                    ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.Metadata))));
+                    ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.Metadata)),
+                    ResolvePropertyName(namingPolicy, nameof(WrappedPayload<object>.Headers))));
         }
 
         private static string ResolveName(JsonNamingPolicy namingPolicy)

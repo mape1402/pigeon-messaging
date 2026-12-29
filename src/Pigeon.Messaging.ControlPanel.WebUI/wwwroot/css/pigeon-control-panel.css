@@ -70,6 +70,21 @@
     gap: .5rem;
 }
 
+.pigeon-panel-publish details {
+    display: grid;
+    gap: .5rem;
+}
+
+.pigeon-panel-publish details summary {
+    cursor: pointer;
+    margin-bottom: .75rem;
+}
+
+.pigeon-panel-publish details label {
+    display: block;
+    margin: .75rem 0 .5rem;
+}
+
 .pigeon-panel-editor {
     background: var(--z-surface);
     border: 1px solid var(--z-border);

@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
 
         services.TryAddScoped<INavigationProvider, PigeonNavigationProvider>();
         services.TryAddSingleton<IConsumerPayloadPreview, ConsumerPayloadPreview>();
+        services.TryAddSingleton<IConsumerPayloadEditor, ConsumerPayloadEditor>();
         services.TryAddScoped<IConsumerBrokerPublisher, ConsumerBrokerPublisher>();
         services.AddRazorPages()
             .AddApplicationPart(typeof(ServiceCollectionExtensions).Assembly)

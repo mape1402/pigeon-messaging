@@ -52,6 +52,27 @@ public sealed class ManualConsumerInvokerTests
     }
 
     [Fact]
+    public async Task InvokeAsync_PassesEditorHeadersAndMetadataToManualContext()
+    {
+        var services = CreateServices();
+        var registry = (IConsumingConfigurator)services.Single(descriptor =>
+            descriptor.ServiceType == typeof(IConsumingConfigurator)).ImplementationInstance!;
+        registry.AddConsumer<PreviewMessage>("orders.created", new SemanticVersion(2, 1, 0), "billing",
+            (context, _) =>
+            {
+                Assert.Equal("123", context.Headers["x-request-id"]);
+                Assert.Equal("panel", context.GetMetadata<string>("source"));
+                return Task.CompletedTask;
+            });
+        using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<IManualConsumerInvoker>().InvokeAsync(
+            "orders.created", new SemanticVersion(2, 1, 0), "billing", "{}",
+            headers: new Dictionary<string, string> { ["x-request-id"] = "123" },
+            metadata: new Dictionary<string, string> { ["source"] = "panel" });
+    }
+
+    [Fact]
     public async Task InvokeAsync_RejectsUnknownRouteWithoutHandlerInvocation()
     {
         var services = CreateServices();

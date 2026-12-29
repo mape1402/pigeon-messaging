@@ -47,5 +47,11 @@ namespace Pigeon.Messaging.Contracts
         /// Consumers are responsible for defining and interpreting keys.
         /// </summary>
         public IReadOnlyDictionary<string, object> Metadata { get; init; }
+
+        /// <summary>
+        /// Gets optional message headers carried in the Pigeon wrapper across broker adapters.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyDictionary<string, string> Headers { get; init; }
     }
 }

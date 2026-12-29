@@ -23,7 +23,9 @@ internal sealed class ConsumerBrokerPublisher : IConsumerBrokerPublisher
         _serializerOptions = serializerOptions ?? throw new ArgumentNullException(nameof(serializerOptions));
     }
 
-    public Task PublishAsync(ConsumerDescriptor consumer, string payloadJson, CancellationToken cancellationToken = default)
+    public Task PublishAsync(ConsumerDescriptor consumer, string payloadJson, CancellationToken cancellationToken = default,
+        IReadOnlyDictionary<string, string> headers = null,
+        IReadOnlyDictionary<string, string> metadata = null)
     {
         ArgumentNullException.ThrowIfNull(consumer);
         if (consumer.PayloadType is not { IsClass: true })
@@ -36,10 +38,13 @@ internal sealed class ConsumerBrokerPublisher : IConsumerBrokerPublisher
             ?? throw new JsonException("A non-null JSON payload is required.");
 
         return (Task)PublishTypedMethod.MakeGenericMethod(consumer.PayloadType)
-            .Invoke(this, new object[] { payload, consumer.Topic, version, cancellationToken })!;
+            .Invoke(this, new object[] { payload, consumer.Topic, version,
+                headers ?? new Dictionary<string, string>(), metadata ?? new Dictionary<string, string>(), cancellationToken })!;
     }
 
-    private async Task PublishTypedAsync<T>(object payload, string topic, SemanticVersion version, CancellationToken cancellationToken)
+    private async Task PublishTypedAsync<T>(object payload, string topic, SemanticVersion version,
+        IReadOnlyDictionary<string, string> headers, IReadOnlyDictionary<string, string> metadata,
+        CancellationToken cancellationToken)
         where T : class
-        => await _producer.PublishAsync((T)payload, topic, version, cancellationToken);
+        => await _producer.PublishAsync((T)payload, topic, version, headers, metadata, cancellationToken);
 }

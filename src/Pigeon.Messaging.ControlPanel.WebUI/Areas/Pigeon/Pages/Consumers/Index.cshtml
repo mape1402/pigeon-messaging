@@ -81,10 +81,26 @@
                     <label asp-for="PayloadJson">JSON payload</label>
                     <textarea asp-for="PayloadJson" class="pigeon-panel-editor" rows="10" spellcheck="false"></textarea>
                     <div class="pigeon-panel-actions">
+                        <button type="submit" asp-page-handler="Template" name="template" value="sample" class="z-button">Use generated sample</button>
+                        <button type="submit" asp-page-handler="Template" name="template" value="empty" class="z-button">Use empty object</button>
+                    </div>
+                    <details>
+                        <summary>Headers and metadata</summary>
+                        <label asp-for="HeadersJson">Message headers (JSON object of strings)</label>
+                        <textarea asp-for="HeadersJson" class="pigeon-panel-editor" rows="4" spellcheck="false"></textarea>
+                        <label asp-for="MetadataJson">Message metadata (JSON object of strings)</label>
+                        <textarea asp-for="MetadataJson" class="pigeon-panel-editor" rows="4" spellcheck="false"></textarea>
+                    </details>
+                    <div class="pigeon-panel-actions">
+                        <button type="submit" asp-page-handler="Validate" class="z-button">Validate JSON</button>
                         <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary">Publish through broker</button>
                         <button type="submit" asp-page-handler="Simulate" class="z-button">Simulate handler</button>
                     </div>
                 </form>
+                @if (Model.EditorStatus is { } editorStatus)
+                {
+                    <p class="z-card-caption" role="status">@editorStatus</p>
+                }
                 @if (Model.ExecutionResult is { } result)
                 {
                     <div class="pigeon-panel-result" role="status" aria-label="Test execution result">

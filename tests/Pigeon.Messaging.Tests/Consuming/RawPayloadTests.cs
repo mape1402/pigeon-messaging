@@ -102,6 +102,16 @@ namespace Pigeon.Messaging.Tests.Consuming
         }
 
         [Fact]
+        public void GetHeaders_Should_ReadOptionalPigeonMessageHeaders()
+        {
+            var json = ValidJson.Replace("\"Metadata\":", "\"Headers\": { \"x-request-id\": \"123\" }, \"Metadata\":");
+            var payload = new RawPayload(json);
+
+            Assert.Equal("123", payload.GetHeaders()["x-request-id"]);
+            Assert.Empty(new RawPayload(ValidJson).GetHeaders());
+        }
+
+        [Fact]
         public void GetMetadata_Should_Return_Empty_Dictionary_When_Metadata_Is_Missing()
         {
             var json = @"{

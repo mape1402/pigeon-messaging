@@ -2,6 +2,7 @@
 using NSubstitute;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Pigeon.Messaging.Consuming.Discovery;
 using Pigeon.Messaging.Consuming.Dispatching;
@@ -27,26 +28,30 @@ public sealed class ConsumerPanelTests
 
     [Fact]
     public void PageModel_RequiresCatalog()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(null!, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>()));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(null!, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor()));
 
     [Fact]
     public void PageModel_RequiresPayloadPreview()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), null!, Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>()));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), null!, Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor()));
 
     [Fact]
     public void PageModel_RequiresBrokerPublisher()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), null!, Substitute.For<IManualConsumerInvoker>()));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), null!, Substitute.For<IManualConsumerInvoker>(), ValidEditor()));
 
     [Fact]
     public void PageModel_RequiresManualInvoker()
-        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), null!));
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), null!, ValidEditor()));
+
+    [Fact]
+    public void PageModel_RequiresPayloadEditor()
+        => Assert.Throws<ArgumentNullException>(() => new IndexModel(Substitute.For<IConsumerCatalog>(), Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), null!));
 
     [Fact]
     public void PageModel_HandlesNoRegisteredConsumers()
     {
         var catalog = Substitute.For<IConsumerCatalog>();
         catalog.GetConsumers().Returns(Array.Empty<ConsumerDescriptor>());
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor());
 
         page.OnGet();
 
@@ -65,7 +70,7 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("alpha", "2.0.0", "Default", "A", "Handle", "Message"),
             new ConsumerDescriptor("alpha", "1.0.0", "Default", "A", "Handle", "Message")
         });
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor());
 
         page.OnGet();
 
@@ -83,7 +88,7 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("alpha", "1.0.0", "Default", "First", "Handle", "Message"),
             new ConsumerDescriptor("beta", "2.0.0", "billing", "Second", "Handle", "Message")
         });
-        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>());
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(), Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor());
 
         page.OnGet("beta", "2.0.0", "billing", "Second", "Handle");
         Assert.Equal("Second", page.SelectedConsumer.ConsumerType);
@@ -103,7 +108,7 @@ public sealed class ConsumerPanelTests
         var generator = Substitute.For<IConsumerPayloadPreview>();
         var expected = new PayloadPreview("{}", "{}", null);
         generator.Create(typeof(PreviewMessage)).Returns(expected);
-        var page = new IndexModel(catalog, generator, Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>());
+        var page = new IndexModel(catalog, generator, Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor());
 
         page.OnGet();
 
@@ -119,10 +124,11 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
         });
         var invoker = Substitute.For<IManualConsumerInvoker>();
-        invoker.InvokeAsync("orders", new SemanticVersion(1, 0, 0), "billing", "{}", Arg.Any<CancellationToken>())
+        invoker.InvokeAsync("orders", new SemanticVersion(1, 0, 0), "billing", "{}", Arg.Any<CancellationToken>(),
+                Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(Task.FromResult(new ManualConsumerResult("Complete requested (simulation)")));
         var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
-            Substitute.For<IConsumerBrokerPublisher>(), invoker)
+            Substitute.For<IConsumerBrokerPublisher>(), invoker, ValidEditor())
         {
             PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
             PayloadJson = "{}"
@@ -144,7 +150,7 @@ public sealed class ConsumerPanelTests
             new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
         });
         var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
-            Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>())
+            Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor())
         {
             PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
             PayloadJson = "{}"
@@ -166,7 +172,7 @@ public sealed class ConsumerPanelTests
         });
         var invoker = Substitute.For<IManualConsumerInvoker>();
         var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
-            Substitute.For<IConsumerBrokerPublisher>(), invoker)
+            Substitute.For<IConsumerBrokerPublisher>(), invoker, ValidEditor())
         {
             PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
             PayloadJson = "{}"
@@ -176,6 +182,37 @@ public sealed class ConsumerPanelTests
 
         Assert.Equal("Rejected", page.ExecutionResult.Outcome);
         await invoker.DidNotReceiveWithAnyArgs().InvokeAsync(default!, default, default!, default!, default);
+    }
+
+    [Fact]
+    public void PageModel_LoadsTemplateInsteadOfRedisplayingSubmittedPayload()
+    {
+        var catalog = Substitute.For<IConsumerCatalog>();
+        catalog.GetConsumers().Returns(new[]
+        {
+            new ConsumerDescriptor("orders", "1.0.0", "billing", "Handler", "Handle", "Message", typeof(PreviewMessage))
+        });
+        var page = new IndexModel(catalog, Substitute.For<IConsumerPayloadPreview>(),
+            Substitute.For<IConsumerBrokerPublisher>(), Substitute.For<IManualConsumerInvoker>(), ValidEditor())
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() },
+            PayloadJson = "{\"OrderId\":\"edited\"}"
+        };
+        page.ModelState.SetModelValue(nameof(page.PayloadJson), new ValueProviderResult(page.PayloadJson));
+
+        page.OnPostTemplate("orders", "1.0.0", "billing", "Handler", "Handle", "empty");
+
+        Assert.Equal("{}", page.PayloadJson);
+        Assert.False(page.ModelState.ContainsKey(nameof(page.PayloadJson)));
+    }
+
+    private static IConsumerPayloadEditor ValidEditor()
+    {
+        var editor = Substitute.For<IConsumerPayloadEditor>();
+        editor.Validate(Arg.Any<Type>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .Returns(call => new ConsumerEditorInput(call.ArgAt<string>(1),
+                new Dictionary<string, string>(), new Dictionary<string, string>()));
+        return editor;
     }
 }
 #endif

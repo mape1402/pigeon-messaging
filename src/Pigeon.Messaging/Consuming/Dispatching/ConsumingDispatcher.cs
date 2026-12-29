@@ -80,6 +80,7 @@
                     Topic = topic,
                     Message = rawPayload.GetMessage(configuration.MessageType, serializer),
                     RawMetadata = rawPayload.GetMetadata(),
+                    Headers = rawPayload.GetHeaders(),
                     ExecutionSource = executionSource
                 };
                 context.SetAcknowledgementCallbacks(completeAsync, failAsync, retryAsync, rejectAsync);

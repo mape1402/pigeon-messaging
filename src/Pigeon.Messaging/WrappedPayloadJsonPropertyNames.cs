@@ -7,13 +7,15 @@ namespace Pigeon.Messaging
             string messageVersion,
             string createdOnUtc,
             string message,
-            string metadata)
+            string metadata,
+            string headers = "Headers")
         {
             Domain = domain ?? throw new ArgumentNullException(nameof(domain));
             MessageVersion = messageVersion ?? throw new ArgumentNullException(nameof(messageVersion));
             CreatedOnUtc = createdOnUtc ?? throw new ArgumentNullException(nameof(createdOnUtc));
             Message = message ?? throw new ArgumentNullException(nameof(message));
             Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+            Headers = headers ?? throw new ArgumentNullException(nameof(headers));
         }
 
         public string Domain { get; }
@@ -25,6 +27,8 @@ namespace Pigeon.Messaging
         public string Message { get; }
 
         public string Metadata { get; }
+
+        public string Headers { get; }
 
         public string[] Required => new[] { Domain, MessageVersion, CreatedOnUtc, Message };
     }

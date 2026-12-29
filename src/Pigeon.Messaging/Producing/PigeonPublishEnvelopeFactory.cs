@@ -69,6 +69,10 @@ namespace Pigeon.Messaging.Producing
                 .SetValue(wrappedPayload, context.Version);
             wrappedType.GetProperty(nameof(WrappedPayload<object>.Metadata))!
                 .SetValue(wrappedPayload, context.Metadata);
+            wrappedType.GetProperty(nameof(WrappedPayload<object>.Headers))!
+                .SetValue(wrappedPayload, context.Headers.Count == 0
+                    ? null
+                    : new Dictionary<string, string>(context.Headers, StringComparer.OrdinalIgnoreCase));
             wrappedType.GetProperty(nameof(WrappedPayload<object>.Domain))!
                 .SetValue(wrappedPayload, _settings.Domain);
             wrappedType.GetProperty(nameof(WrappedPayload<object>.Pigeon))!
