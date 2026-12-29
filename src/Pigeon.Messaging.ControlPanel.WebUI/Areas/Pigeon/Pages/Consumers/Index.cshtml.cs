@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Pigeon.Messaging.Consuming.Discovery;
@@ -71,6 +72,11 @@ public sealed class IndexModel : PageModel
     public string SimulationError { get; private set; }
 
     /// <summary>
+    /// Gets the outcome, acknowledgement visibility, error and elapsed time of a test action.
+    /// </summary>
+    public ConsumerExecutionResult ExecutionResult { get; private set; }
+
+    /// <summary>
     /// Loads registered consumers and selects the requested handler when present.
     /// </summary>
     public void OnGet(string topic = null, string version = null, string subscription = null, string consumerType = null, string method = null)
@@ -105,9 +111,12 @@ public sealed class IndexModel : PageModel
         if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
         {
             PublishError = "Select a registered consumer before publishing.";
+            ExecutionResult = new ConsumerExecutionResult("Broker", "Rejected", "No broker delivery", 0, PublishError);
             return Page();
         }
 
+        var stopwatch = Stopwatch.StartNew();
+        var invalidInput = false;
         try
         {
             await _brokerPublisher.PublishAsync(SelectedConsumer, PayloadJson, HttpContext.RequestAborted);
@@ -115,11 +124,20 @@ public sealed class IndexModel : PageModel
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException or FormatException)
         {
+            invalidInput = true;
             PublishError = "The payload or selected consumer contract is invalid.";
         }
         catch (Exception) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {
             PublishError = "The broker publish failed. Check the host broker configuration and logs.";
+        }
+        finally
+        {
+            stopwatch.Stop();
+            ExecutionResult = new ConsumerExecutionResult("Broker",
+                PublishStatus is not null ? "Published" : invalidInput ? "Rejected" : "Failed",
+                "Not observed: publishing does not report consumer acknowledgement.",
+                stopwatch.Elapsed.TotalMilliseconds, PublishError);
         }
 
         return Page();
@@ -135,23 +153,37 @@ public sealed class IndexModel : PageModel
         if (!MatchesSelectedConsumer(topic, version, subscription, consumerType, method))
         {
             SimulationError = "Select a registered consumer before simulating.";
+            ExecutionResult = new ConsumerExecutionResult("Simulator", "Rejected", "No broker delivery", 0, SimulationError);
             return Page();
         }
 
+        var stopwatch = Stopwatch.StartNew();
+        var acknowledgementDecision = "No broker delivery";
+        var invalidInput = false;
         try
         {
-            await _manualInvoker.InvokeAsync(SelectedConsumer.Topic,
+            var result = await _manualInvoker.InvokeAsync(SelectedConsumer.Topic,
                 SemanticVersion.Parse(SelectedConsumer.Version), SelectedConsumer.Subscription,
                 PayloadJson, HttpContext.RequestAborted);
+            acknowledgementDecision = result.AcknowledgementDecision;
             SimulationStatus = "The registered consumer handled the test payload without a broker send.";
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException or FormatException)
         {
+            invalidInput = true;
             SimulationError = "The payload or selected consumer contract is invalid.";
         }
         catch (Exception) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {
             SimulationError = "The consumer simulation failed. Check the host logs.";
+        }
+        finally
+        {
+            stopwatch.Stop();
+            ExecutionResult = new ConsumerExecutionResult("Simulator",
+                SimulationStatus is not null ? "Handled" : invalidInput ? "Rejected" : "Failed",
+                acknowledgementDecision,
+                stopwatch.Elapsed.TotalMilliseconds, SimulationError);
         }
 
         return Page();
