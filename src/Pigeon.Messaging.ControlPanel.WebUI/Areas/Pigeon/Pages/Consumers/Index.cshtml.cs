@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Pigeon.Messaging.Consuming.Discovery;
+using Pigeon.Messaging.Contracts;
 
 namespace Pigeon.Messaging.ControlPanel.WebUI.Areas.Pigeon.Pages.Consumers;
 
@@ -30,7 +31,7 @@ public sealed class IndexModel : PageModel
     {
         Consumers = _catalog.GetConsumers()
             .OrderBy(consumer => consumer.Topic, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(consumer => consumer.Version, StringComparer.Ordinal)
+            .ThenBy(consumer => SemanticVersion.Parse(consumer.Version))
             .ThenBy(consumer => consumer.ConsumerType, StringComparer.Ordinal)
             .ToArray();
     }
