@@ -121,6 +121,44 @@
     text-align: right;
 }
 
+.pigeon-panel-records {
+    border-top: 1px solid var(--z-border);
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+}
+
+.pigeon-panel-records .pigeon-panel-actions {
+    align-items: center;
+    margin-top: .75rem;
+}
+
+.pigeon-panel-name {
+    background: var(--z-surface);
+    border: 1px solid var(--z-border);
+    border-radius: .5rem;
+    color: var(--z-text);
+    font: inherit;
+    min-width: 8rem;
+    padding: .5rem;
+}
+
+.pigeon-panel-record-list {
+    display: grid;
+    gap: .5rem;
+    list-style: none;
+    margin: .75rem 0 0;
+    padding: 0;
+}
+
+.pigeon-panel-record-list li {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
     .pigeon-panel {
         grid-template-columns: minmax(0, 1fr);

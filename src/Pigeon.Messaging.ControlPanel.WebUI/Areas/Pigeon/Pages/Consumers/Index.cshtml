@@ -72,7 +72,7 @@
             <section class="pigeon-panel-publish" aria-label="Consumer test execution">
                 <h3 class="z-card-title">Test execution</h3>
                 <p class="z-card-caption">Publish through the configured broker or invoke the selected handler without a broker.</p>
-                <form method="post">
+                <form method="post" id="pigeon-test-form">
                     <input type="hidden" name="topic" value="@selected.Topic" />
                     <input type="hidden" name="version" value="@selected.Version" />
                     <input type="hidden" name="subscription" value="@selected.Subscription" />
@@ -93,8 +93,8 @@
                     </details>
                     <div class="pigeon-panel-actions">
                         <button type="submit" asp-page-handler="Validate" class="z-button">Validate JSON</button>
-                        <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary">Publish through broker</button>
-                        <button type="submit" asp-page-handler="Simulate" class="z-button">Simulate handler</button>
+                        <button type="submit" asp-page-handler="Publish" class="z-button z-button-primary" id="pigeon-publish">Publish through broker</button>
+                        <button type="submit" asp-page-handler="Simulate" class="z-button" id="pigeon-simulate">Simulate handler</button>
                     </div>
                 </form>
                 @if (Model.EditorStatus is { } editorStatus)
@@ -103,7 +103,8 @@
                 }
                 @if (Model.ExecutionResult is { } result)
                 {
-                    <div class="pigeon-panel-result" role="status" aria-label="Test execution result">
+                    <div class="pigeon-panel-result" role="status" aria-label="Test execution result"
+                         data-pigeon-execution data-mode="@result.Mode" data-outcome="@result.Outcome">
                         <h4 class="z-card-title">Execution result</h4>
                         <dl>
                             <div><dt>Mode</dt><dd>@result.Mode</dd></div>
@@ -117,7 +118,24 @@
                         }
                     </div>
                 }
+                <section class="pigeon-panel-records" aria-label="Saved scenarios">
+                    <h4 class="z-card-title">Saved scenarios</h4>
+                    <p class="z-card-caption">Saved in this browser for the selected consumer. Loading a scenario does not send it.</p>
+                    <div class="pigeon-panel-actions">
+                        <label for="pigeon-scenario-name">Scenario name</label>
+                        <input id="pigeon-scenario-name" type="text" maxlength="60" class="pigeon-panel-name" />
+                        <button type="button" id="pigeon-save-scenario" class="z-button">Save scenario</button>
+                    </div>
+                    <ul id="pigeon-scenarios" class="pigeon-panel-record-list"></ul>
+                    <p id="pigeon-scenario-status" class="z-card-caption" role="status"></p>
+                </section>
+                <section class="pigeon-panel-records" aria-label="Send history">
+                    <h4 class="z-card-title">Send history</h4>
+                    <p class="z-card-caption">Recent successful sends and simulations in this browser tab. Replay repeats the selected action.</p>
+                    <ul id="pigeon-send-history" class="pigeon-panel-record-list"></ul>
+                </section>
             </section>
         </aside>
     }
 </div>
+<script src="~/_content/Pigeon.Messaging.ControlPanel.WebUI/js/pigeon-consumer-records.js" asp-append-version="true" defer></script>
