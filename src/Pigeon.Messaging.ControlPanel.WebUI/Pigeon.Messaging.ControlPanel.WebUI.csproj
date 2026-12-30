@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
+    <!-- This Razor module must not inherit the core library's multi-target list. -->
+    <TargetFrameworks />
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
     <IsPackable>true</IsPackable>
