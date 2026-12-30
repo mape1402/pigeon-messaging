@@ -21,7 +21,8 @@ merge_coverage() (
 
 case "${1:-}" in
   restore)
-    dotnet restore "$solution" -p:NuGetAudit=true -p:NuGetAuditMode=all "${version_args[@]}"
+    dotnet restore "$solution" -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low \
+      -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904 "${version_args[@]}"
     ;;
   build)
     dotnet build "$solution" --no-restore --configuration "$config" "${version_args[@]}"
